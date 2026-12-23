@@ -348,7 +348,7 @@ footer p + p { margin-top: 8px; }
 .still .inside header, .still .inside main, .still .inside footer { transform: none; }
 
 @media (max-width: 1000px) {
-  header { position: static; }
+  header { position: relative; } /* scrolls away, but stays above the page so the search list is not covered */
   .top { flex-wrap: wrap; gap: 12px; justify-content: space-between; }
   #search { order: 3; flex-basis: 100%; }
 }
@@ -384,6 +384,7 @@ footer p + p { margin-top: 8px; }
   #effects[aria-pressed=false] { color: #737a90; }
   .tools .num { position: absolute; right: -5px; top: -5px; margin: 0; min-width: 20px; padding: 0 5px; font-size: 12px; line-height: 20px; text-align: center; }
   .searchbox > button { display: grid; place-items: center; flex: none; width: 48px; padding: 0; }
+  .searchbox { position: relative; } .searchbox .field { position: static; }
 
   /* The games come first: what stands above them is kept short. */
   h2 { font-size: 21px; }
