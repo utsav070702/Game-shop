@@ -1,15 +1,18 @@
 // Vercel's entry point: vercel.json sends every /api/ address here. On a PC, server.mjs is used instead.
 import { createHosted } from '../lib/hosted.mjs';
-import { redisFromEnv } from '../lib/redis.mjs';
+import { backendUrl, passOn } from '../lib/proxy.mjs';
+import { checkMinutes, redisFromEnv } from '../lib/redis.mjs';
 import { Bad, json } from '../lib/site.mjs';
 
+// With BACKEND_URL, another server (server.mjs on Render) does the work. Without it, this function does.
 const redis = redisFromEnv();
-const minutes = Number(process.env.CHECK_MINUTES) >= 5 ? Number(process.env.CHECK_MINUTES) : 30;
-const hosted = redis && createHosted({ redis, interval: minutes * 60e3 });
+const hosted = !process.env.BACKEND_URL && redis && createHosted({ redis, interval: checkMinutes() * 60e3 });
 
 export default async function handler(req, res) {
   try {
-    if (!hosted) throw new Bad('Storage isn’t connected yet. In Vercel, open Storage, add Upstash for Redis, connect it to this project, then redeploy', 503);
+    const backend = backendUrl(process.env.BACKEND_URL);
+    if (backend) return await passOn(backend, req, res);
+    if (!hosted) throw new Bad('The backend isn’t connected yet. In Vercel, set BACKEND_URL to its address, or connect Upstash for Redis, then redeploy', 503);
     await hosted.handle(req, res);
   } catch (err) {
     const status = err instanceof Bad ? err.status : err instanceof URIError ? 400 : 500;

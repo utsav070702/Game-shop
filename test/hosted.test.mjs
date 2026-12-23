@@ -3,6 +3,7 @@ import http from 'node:http';
 import { test } from 'node:test';
 import { createHosted } from '../lib/hosted.mjs';
 import { openDb } from '../lib/db.mjs';
+import { backendUrl, passOn } from '../lib/proxy.mjs';
 import { createRedis, redisFromEnv } from '../lib/redis.mjs';
 import { createSite } from '../lib/site.mjs';
 import { fakeRedis } from './fake-redis.mjs';
@@ -98,6 +99,21 @@ test('on a PC the same API works without Redis', async (t) => {
   await ask(t, local, '/api/watch', { client: ME, game: 'celeste', target: 300 });
   assert.equal((await ask(t, local, `/api/wishlist?client=${ME}`)).body.items[0].target, 300);
   assert.equal((await ask(t, local, `/api/alerts?client=${ME}`)).body.watches[0].name, 'Celeste');
+});
+
+test('the page on Vercel reaches a backend elsewhere', async (t) => {
+  assert.equal(backendUrl(' shop.onrender.com/ '), 'https://shop.onrender.com');
+  assert.equal(backendUrl(''), null);
+  const { copy } = setup(), site = copy();
+  await site.refresh();
+  const server = http.createServer((req, res) => site.handle(req, res).catch((err) => { res.statusCode = err.status ?? 500; res.end(JSON.stringify({ error: err.message })); }));
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const backend = `http://127.0.0.1:${server.address().port}`, page = { handle: (req, res) => passOn(backend, req, res) };
+  assert.equal((await ask(t, page, '/api/games?show=1')).body.games.length, 1);
+  assert.equal((await ask(t, page, '/api/watch', { client: ME, game: 'hades-ii', target: 5 })).body.watch.target, 5);
+  assert.equal((await ask(t, page, '/api/game/nope')).status, 404);
+  await new Promise((r) => { server.close(r); server.closeAllConnections(); });
+  assert.equal((await ask(t, page, '/api/status')).status, 502);
 });
 
 test('Redis over HTTPS: sends commands with the token, and reports errors', async (t) => {

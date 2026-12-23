@@ -606,10 +606,10 @@ $('wish-list').addEventListener('change', (e) => {
   e.target.blur();
   api('/api/watch', { client, game: e.target.dataset.target, target: v ? Number(v) : null }).then(loadAlerts).catch(offline);
 });
-let lan = [], hosted = false;
+let lan = [], hosted = false, polling = false;
 $('sync').addEventListener('toggle', () => {
   const url = `${lan[0] ?? `${location.origin}/`}#sync=${client}`;
-  $('sync-body').innerHTML = `<p class="meta">Open this link on the other device. Anyone who has it can see and change your wishlist, so don’t share it.${lan.length || hosted ? '' : ' It works in other browsers on this PC. For your phone, start the site with start-phone.bat first.'}</p><div class="row"><input id="sync-link" readonly aria-label="Wishlist link" value="${esc(url)}"><button class="plain" type="button">Copy link</button></div>`;
+  $('sync-body').innerHTML = `<p class="meta">Open this link on the other device. Anyone who has it can see and change your wishlist, so don’t share it.${lan.length || polling ? '' : ' It works in other browsers on this PC. For your phone, start the site with start-phone.bat first.'}</p><div class="row"><input id="sync-link" readonly aria-label="Wishlist link" value="${esc(url)}"><button class="plain" type="button">Copy link</button></div>`;
 });
 $('sync-body').addEventListener('click', async (e) => {
   if (!e.target.closest('button')) return;
@@ -645,7 +645,7 @@ function showStatus() {
   const left = Math.max(0, status.nextCheck - Date.now()), mm = Math.floor(left / 60e3), ss = String(Math.floor(left / 1000) % 60).padStart(2, '0');
   $('status').textContent = status.checking ? 'Checking all stores now…' : status.building ? `Adding games… ${status.games.toLocaleString('en-IN')} so far` : `Checked ${clock(status.lastCheck)} · next check in ${mm}:${ss}`;
 }
-setInterval(() => { if (hosted || live?.readyState === EventSource.OPEN) showStatus(); }, 1000);
+setInterval(() => { if (polling || live?.readyState === EventSource.OPEN) showStatus(); }, 1000);
 const often = () => `every ${Math.round(status.interval / 60e3)} minutes`;
 function setStatus(s) {
   status = s;
@@ -661,6 +661,7 @@ async function loadHome() {
   const home = await api('/api/home');
   lan = home.lan;
   hosted = !!home.hosted;
+  polling = !!home.polling;
   setStatus(home.status);
   if (hosted) {
     for (const x of document.querySelectorAll('.often')) x.textContent = often();
@@ -693,7 +694,7 @@ function listen() {
   let connected = false;
   live.onopen = () => { if (connected) refreshSoon(); connected = true; loadAlerts().catch(offline); };
 }
-/** On Vercel no connection can stay open, so the page asks for news, and asks for a price check when one is due. */
+/** Online, no connection can stay open, so the page asks for news, and asks for a price check when one is due. */
 let asking = false, told = Date.now(), shown = '';
 const edition = () => `${status.lastCheck} ${status.games}`;
 async function poll() {
@@ -707,13 +708,13 @@ async function poll() {
     if (news.length) { told = news[0].at; toast(news[0]); }
   }
   // The answer comes when the check is done, minutes later, so don't wait for it here.
-  if (!status.checking && !asking && status.nextCheck <= Date.now()) {
+  if (hosted && !status.checking && !asking && status.nextCheck <= Date.now()) {
     asking = true;
     api('/api/refresh').then(poll).catch(() => {}).finally(() => { asking = false; });
   }
 }
 function connect() {
-  if (!hosted) return listen();
+  if (!polling) return listen();
   shown = edition();
   loadAlerts().catch(offline);
   poll().catch(offline);

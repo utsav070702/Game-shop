@@ -47,6 +47,18 @@ Vercel doesn't keep a program running, so some things differ from the PC version
 - Wishlists and alerts are kept in Redis. Alerts show on the site; Telegram alerts only work on the PC version.
 - The hosted site starts its own price history. `data/` on the PC is never uploaded.
 
+## Backend on Render, page on Vercel
+
+Instead of running everything on Vercel, Render can run the backend (`server.mjs`):
+
+1. Render: a Web Service from this repository. Root Directory empty, Build Command `npm install`, Start Command `npm start`.
+   No environment variables are needed.
+2. Vercel: set `BACKEND_URL` to the Render address, such as `https://your-service.onrender.com`, and redeploy.
+
+Render's free servers sleep after 15 minutes without visitors, and their disk is emptied each time. The catalogue is then
+built again, and wishlists, alerts and price history are lost. To keep them, connect an Upstash Redis database by setting
+`KV_REST_API_URL` and `KV_REST_API_TOKEN` on Render. Prices are then checked every 30 minutes (`CHECK_MINUTES`).
+
 ## The price checks
 
 This section describes the PC version.
@@ -86,6 +98,7 @@ These settings (environment variables) control how many games are followed. Lowe
 | `api/index.mjs`, `vercel.json` | The way in on Vercel |
 | `lib/site.mjs` | The API, used by both |
 | `lib/hosted.mjs`, `lib/redis.mjs` | Running on Vercel: storage, wishlists and price checks |
+| `lib/proxy.mjs` | Connects the page on Vercel to a backend on Render |
 | `lib/monitor.mjs` | The scheduler, price changes, alerts and the catalogue |
 | `lib/sources.mjs` | Lists games and checks prices in bulk, store by store |
 | `lib/extras.mjs` | Other editions, PS Plus and Game Pass |

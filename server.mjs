@@ -4,6 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDb } from './lib/db.mjs';
+import { createHosted } from './lib/hosted.mjs';
+import { checkMinutes, redisFromEnv } from './lib/redis.mjs';
 import { Bad, clientId, createSite, json } from './lib/site.mjs';
 import { createTelegram } from './lib/telegram.mjs';
 import { rupees, STORES } from './public/pricing.js';
@@ -11,8 +13,11 @@ import { rupees, STORES } from './public/pricing.js';
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
 const PORT = Number(process.env.PORT) || 3000;
-// Only this PC can open the site, unless start-phone.bat opens it to the home network.
-const HOST = process.env.HOST || '127.0.0.1';
+// Render sets RENDER and its own address. Everyone can open the site there.
+const ONLINE = !!process.env.RENDER;
+// Otherwise only this PC can open the site, unless start-phone.bat opens it to the home network.
+const HOST = process.env.HOST || (ONLINE ? '0.0.0.0' : '127.0.0.1');
+const HOSTNAMES = [process.env.SITE_HOST, process.env.RENDER_EXTERNAL_HOSTNAME].filter(Boolean);
 const DATA = path.dirname(process.env.DB_FILE || path.join(ROOT, 'data', 'prices.db'));
 
 /* ---------- live updates to open pages ---------- */
@@ -22,13 +27,18 @@ function emit(event, data, client) {
 }
 setInterval(() => { for (const l of listeners) l.res.write(': still here\n\n'); }, 25e3).unref();
 
-const db = openDb(process.env.DB_FILE || path.join(ROOT, 'data', 'prices.db'));
-const telegram = createTelegram({ db, file: path.join(DATA, 'telegram.json'), onLinked: (client) => emit('telegram', {}, client) });
-const onAlert = (client, a) => telegram.send(client, `${a.name}\n${a.kind === 'target' ? 'Reached your target price' : 'Now cheaper'}: ${rupees(a.price)} on ${STORES[a.store].name}, was ${rupees(a.before)}\n${monitor.games.get(a.game)?.offers[a.store]?.url ?? ''}`)
+// A free host's disk is emptied at every restart. With Redis connected, everything is kept there instead.
+const redis = redisFromEnv();
+const hosted = redis && createHosted({ redis, interval: checkMinutes() * 60e3 });
+
+const db = hosted ? null : openDb(process.env.DB_FILE || path.join(ROOT, 'data', 'prices.db'));
+// The bot's token may only be entered on the PC that runs the site, so online there is no Telegram.
+const telegram = hosted || ONLINE ? null : createTelegram({ db, file: path.join(DATA, 'telegram.json'), onLinked: (client) => emit('telegram', {}, client) });
+const onAlert = (client, a) => telegram?.send(client, `${a.name}\n${a.kind === 'target' ? 'Reached your target price' : 'Now cheaper'}: ${rupees(a.price)} on ${STORES[a.store].name}, was ${rupees(a.before)}\n${monitor.games.get(a.game)?.offers[a.store]?.url ?? ''}`)
   .catch((err) => console.warn('[telegram]', err.message));
 const isLocal = (req) => /^(::1|127\.|::ffff:127\.)/.test(req.socket.remoteAddress ?? '');
-const site = createSite({ db, telegram, emit, onAlert, isLocal, lanUrls });
-const { monitor } = site;
+const site = hosted ? null : createSite({ db, telegram, emit, onAlert, isLocal, lanUrls, polling: ONLINE });
+const monitor = site?.monitor;
 
 /* ---------- daily backup ---------- */
 async function backup() {
@@ -43,15 +53,16 @@ async function backup() {
 /* ---------- http ---------- */
 const TYPES = { '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' };
 /** Addresses another device on the home network can use, when it is allowed to. */
-function lanUrls() { return (HOST === '127.0.0.1' ? [] : Object.values(os.networkInterfaces()).flat().filter((n) => n.family === 'IPv4' && !n.internal && /^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(n.address)).map((n) => `http://${n.address}:${PORT}/`)); }
+function lanUrls() { return (HOST === '127.0.0.1' || ONLINE ? [] : Object.values(os.networkInterfaces()).flat().filter((n) => n.family === 'IPv4' && !n.internal && /^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(n.address)).map((n) => `http://${n.address}:${PORT}/`)); }
 
 async function handle(req, res) {
   // A web address that merely points at this PC must not be able to read the site.
   const host = (req.headers.host ?? '').replace(/:\d+$/, '');
-  if (!/^(localhost|\d+\.\d+\.\d+\.\d+|\[::1\])$/.test(host) && host !== process.env.SITE_HOST) throw new Bad('Unknown address', 403);
+  if (!/^(localhost|\d+\.\d+\.\d+\.\d+|\[::1\])$/.test(host) && !HOSTNAMES.includes(host)) throw new Bad('Unknown address', 403);
   const url = new URL(req.url, 'http://localhost'), q = url.searchParams;
   const route = `${req.method} ${url.pathname}`;
 
+  if (hosted && url.pathname.startsWith('/api/')) return hosted.handle(req, res);
   if (route === 'GET /api/events') {
     const l = { res, client: clientId(q.get('client')) };
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
@@ -86,10 +97,17 @@ server.on('error', (err) => {
 server.listen(PORT, HOST, () => {
   console.log(`Game price comparison running at http://localhost:${PORT}`);
   for (const u of lanUrls()) console.log(`On your phone (same Wi-Fi): ${u}`);
+  if (hosted) {
+    console.log(`Prices are kept in Redis and checked every ${checkMinutes()} minutes.`);
+    const tick = () => hosted.refresh().catch((err) => console.error('Price check failed:', err.message));
+    tick();
+    setInterval(tick, 60e3);
+    return;
+  }
   console.log('Popular and watched games are checked every 5 minutes, the others every 30, also when no browser is open.');
   const daily = () => backup().catch((err) => console.warn('Backup:', err.message));
   daily();
   setInterval(daily, 3600e3).unref();
   monitor.start();
 });
-for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { monitor.stop(); db.close(); process.exit(0); });
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { monitor?.stop(); db?.close(); process.exit(0); });
