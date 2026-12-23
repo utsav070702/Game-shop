@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game price check</title>
+<meta name="description" content="Compare game prices in rupees across Steam, Epic Games, PlayStation, Xbox and Nintendo.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20d%3D%22M3%204h14l12%2012-13%2013L3%2017z%22%20fill%3D%22%23aea7e3%22%2F%3E%3Cpath%20d%3D%22M17%204l12%2012-13%2013-3-3z%22%20fill%3D%22%238d85c9%22%2F%3E%3Ccircle%20cx%3D%229.5%22%20cy%3D%2210.5%22%20r%3D%222.4%22%20fill%3D%22%2314121f%22%2F%3E%3C%2Fsvg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0d0f18">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Space+Grotesk:wght@500..700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="backdrop" aria-hidden="true"><div id="art"></div><canvas id="world"></canvas><div id="shade"></div></div>
+<a class="skip" href="#results">Skip to games</a>
+<header>
+  <div class="wrap top">
+    <a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 4h14l12 12-13 13L3 17z" fill="#aea7e3"/><path d="M17 4l12 12-13 13-3-3z" fill="#8d85c9"/><circle cx="9.5" cy="10.5" r="2.4" fill="#14121f"/></svg>Game price check</a>
+    <form id="search" role="search">
+      <div class="searchbox">
+        <div class="field">
+          <input id="q" type="search" autocomplete="off" aria-label="Search for a game" placeholder="Search for a game" maxlength="80" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggest">
+          <ul id="suggest" role="listbox" aria-label="Matching games" hidden></ul>
+        </div>
+        <button>Search all stores</button>
+      </div>
+    </form>
+    <div class="tools">
+      <a id="wish" class="tool" href="#/wishlist">Wishlist<span id="saved" class="num" hidden></span></a>
+      <button id="bell" type="button" popovertarget="inbox">Alerts<span id="unread" class="num" hidden></span></button>
+      <button id="effects" type="button" aria-pressed="true">3D motion: on</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <p id="status" role="status">Loading prices…</p>
+  <section id="wishlist" class="glass" aria-label="Wishlist" hidden>
+    <div class="results-head"><h2>Wishlist</h2><a href="#">Back to all games</a></div>
+    <p class="meta">These games are checked every 5 minutes. You’ll get an alert when one gets cheaper or reaches your target.</p>
+    <ul id="wish-list"></ul>
+    <details id="sync"><summary>Use this wishlist on another device</summary><div id="sync-body"></div></details>
+  </section>
+  <section id="feature" aria-label="Biggest price gap" hidden></section>
+  <section id="found" class="glass" aria-live="polite" hidden></section>
+
+  <section id="free" class="glass" hidden>
+    <h2>Free to claim on Epic Games</h2>
+    <div class="free-list" id="free-list"></div>
+  </section>
+
+  <section id="health" class="glass" aria-label="Last successful update of each store">
+    <h2>Live price checks</h2>
+    <p class="meta" id="health-note"></p>
+    <ul id="health-list"></ul>
+  </section>
+
+  <section id="results" tabindex="-1" aria-label="Games">
+    <div class="bar-top glass">
+    <div class="results-head">
+      <h2>All games</h2>
+      <p id="count"></p>
+    </div>
+    <form id="filters" aria-label="Filters">
+      <fieldset>
+        <legend>Platforms</legend>
+        <div class="chips" id="stores"></div>
+      </fieldset>
+      <label>I play on <select id="mine"><option value="">Any platform</option></select></label>
+      <label>Collection <select id="collection"><option value="">All games</option></select></label>
+      <label>Genre <select id="genre"><option value="">All genres</option></select></label>
+      <label>Min price ₹ <input id="min" type="number" min="0" step="100" inputmode="numeric" placeholder="0"></label>
+      <label>Max price ₹ <input id="max" type="number" min="0" step="100" inputmode="numeric" placeholder="Any"></label>
+      <label>Sort by
+        <select id="sort">
+          <option value="popular">Most popular</option>
+          <option value="discount">Biggest discount</option>
+          <option value="ending">Sale ending first</option>
+          <option value="newest">Newest</option>
+          <option value="saving">Biggest gap between stores</option>
+          <option value="price">Lowest price</option>
+          <option value="priceHigh">Highest price</option>
+          <option value="name">Name</option>
+        </select>
+      </label>
+      <label class="check"><input id="sale" type="checkbox"> On sale only</label>
+      <button type="reset">Clear filters</button>
+    </form>
+    </div>
+    <div id="grid" class="grid"></div>
+    <button id="more" class="enter" type="button" hidden>Show more games</button>
+    <p id="empty" class="glass" hidden>No games match these filters. Clear a filter, or search all stores for a different game.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Prices are for standard editions in India. The server checks popular and watched games every 5 minutes and all others every 30 minutes, also when this page is closed. Prices that need a subscription (PS Plus, Game Pass, EA Play) are never shown as the price. Always confirm the price at the store before you buy.</p>
+    <p>Nintendo has no eShop for India, so the price shown is the live UK price in pounds. The rupee figure beside it is an estimate, so it never counts as the cheapest when another store sells the game in rupees. Buying there needs a UK-region Nintendo account. <a href="https://www.exchangerate-api.com">Rates by Exchange Rate API</a>.</p>
+    <p>Not affiliated with any of these stores. Game names and images belong to their owners.</p>
+  </div>
+</footer>
+
+<dialog id="detail" aria-labelledby="detail-title"></dialog>
+<div id="inbox" class="glass" popover aria-label="Price alerts"><div id="alerts-list"></div><div id="tg"></div></div>
+<div id="toast" popover="manual" role="status"></div>
+<div id="veil" popover="manual" aria-hidden="true"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

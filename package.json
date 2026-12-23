@@ -1,0 +1,12 @@
+{
+  "name": "game-price-compare",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Compare game prices across Steam, Epic Games, PlayStation, Xbox and Nintendo",
+  "engines": { "node": ">=22.15" },
+  "scripts": {
+    "start": "node --use-system-ca server.mjs",
+    "test": "node --test"
+  }
+}

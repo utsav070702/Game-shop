@@ -1,0 +1,99 @@
+# Game price check
+
+Compares the prices of thousands of games across Steam, Epic Games, PlayStation, Xbox and Nintendo.
+
+## Run it
+
+Double-click `start.bat`, or run `npm start`, then open http://localhost:3000.
+Needs Node.js 22.15 or newer. There is nothing to install. Run the tests with `npm test`.
+
+The first start takes a few minutes to build the catalogue. Games appear as they are found.
+
+`--use-system-ca` in the start command makes Node trust the certificates Windows trusts.
+It is needed on PCs where a security tool such as Cloudflare WARP inspects HTTPS traffic.
+
+### Start with Windows
+
+`autostart-on.bat` puts a shortcut in your Startup folder, so the server starts minimised when you sign in.
+`autostart-off.bat` removes it.
+
+### On your phone
+
+`start-phone.bat` also opens the site to your home network and prints the address to type on your phone.
+Anyone on that network can then open the site, so use it only on a network you trust. Some phones only
+offer "Add to Home screen" as a shortcut, because full installation needs HTTPS. On the PC,
+Chrome and Edge can install it as an app from the address bar.
+
+To use one wishlist on several devices, open the wishlist and copy its link. The link works like a
+password: anyone who has it can see and change that wishlist.
+
+### Alerts on Telegram
+
+Open "Alerts" in the site and follow the three steps. The bot token is kept in `data/telegram.json`.
+Don't share that file. Delete it to disconnect the bot.
+
+## The price checks
+
+- The 1,000 most popular games and every watched game are checked every 5 minutes. The others take turns,
+  so each is checked every 30 minutes. PlayStation prices come in pages of 100, so there the front pages
+  are read every time and the rest take turns.
+
+- It runs inside the server (`lib/monitor.mjs`), so it works with no browser open. It stops when the
+  server or the PC is off. To check prices all day, keep the server running on a PC that stays on.
+- Each store is checked separately. If one fails or limits requests, only that store waits
+  (5, 10, 20, 40, then 60 minutes, or as long as the store asks). Its last prices stay visible, and
+  after 16 minutes (46 for games checked every 30) they are marked "last known" instead of live.
+- Twice a day the stores are searched for new games, so the catalogue keeps growing.
+- Every price change is saved in `data/prices.db`. History starts when the site first saw a game,
+  because stores don't publish older prices. Deleting that file deletes the history and alerts.
+- The database is copied to `data/backups` once a day, and the last 7 copies are kept. To go back to one,
+  stop the server, delete `prices.db-wal` and `prices.db-shm`, and copy it over `data/prices.db`.
+- Alerts belong to one browser. They are collected while the page is closed and shown in "Alerts".
+
+These settings (environment variables) control how many games are followed. Lower numbers use less data:
+
+| Name | Default | |
+| --- | --- | --- |
+| `HOT_GAMES` | 1000 | popular games checked every 5 minutes |
+| `STEAM_GAMES` | 4000 | most popular games on Steam |
+| `XBOX_GAMES` | 800 | games from the top of the Xbox list |
+| `NINTENDO_GAMES` | 1200 | most popular games on Nintendo |
+| `PS5_PAGES`, `PS4_PAGES` | 10, 3 | pages of 100 products on PlayStation |
+
+## Where things are
+
+| Path | What it does |
+| --- | --- |
+| `lib/monitor.mjs` | The scheduler, price changes, alerts and the catalogue |
+| `lib/sources.mjs` | Lists games and checks prices in bulk, store by store |
+| `lib/extras.mjs` | Other editions, PS Plus and Game Pass |
+| `lib/telegram.mjs` | Alerts on Telegram |
+| `lib/stores.mjs` | Looks up one game in each store |
+| `lib/db.mjs` | The database |
+| `lib/catalog.mjs` | Games that are always included |
+| `lib/match.mjs` | Decides whether two titles are the same game |
+| `public/pricing.js` | Lowest price, "good time to buy", filters, collections and sorting |
+| `public/history.js` | The price history chart |
+| `public/themes.js` | Which 3D world and colours each game gets |
+| `public/world.js`, `public/stage.js` | The 3D worlds, and the change from one to the next |
+| `public/vendor/three/` | three.js 0.180.0 (MIT licence), stored here so nothing needs installing |
+
+## Themes
+
+To change a game's look, edit `THEMES` or `KINDS` in `public/themes.js`. Other games get a world that
+fits their description and colours from their own artwork. The "3D motion" button turns all movement
+off, for slower PCs.
+
+## Good to know
+
+- The main comparison is for standard editions. A game's page also lists other editions, looked up when you open it.
+- "Good time to buy" only knows prices this site recorded, and needs 14 days of them before it says so.
+- PS Plus inclusion is looked up when you open a game, so it can't be used as a filter.
+- Nintendo has no eShop for India. The site shows the live UK price in pounds. The rupee amount
+  beside it is an estimate, so it never counts as the cheapest next to a real rupee price.
+- Steam prices come from Steam's own Web API. The other stores have no public price API, so the site
+  reads the same public data their web pages use. A store redesign can break its prices until
+  `lib/sources.mjs` is updated.
+- Before putting this site on the internet, check each store's terms or switch to a licensed
+  price feed. The server only accepts connections from this PC by default. `HOST`, `PORT` and `SITE_HOST`
+  (the site's domain name) are the settings a host needs. There are no password accounts.

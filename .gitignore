@@ -1,0 +1,6 @@
+# Prices, wishlists, alerts, backups and the Telegram bot token. Never upload these.
+data/
+
+node_modules/
+.env
+*.log
