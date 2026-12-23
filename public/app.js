@@ -22,7 +22,7 @@ if (!client) localStorage.setItem('client', client = [...crypto.getRandomValues(
 async function api(url, data) {
   const res = await fetch(url, data && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
   const out = await res.json();
-  if (!res.ok) throw new Error(out.error);
+  if (!res.ok) throw Object.assign(new Error(out.error), { status: res.status });
   return out;
 }
 
@@ -560,6 +560,8 @@ $('inbox').addEventListener('toggle', (e) => {
 });
 /* ---------- alerts on Telegram ---------- */
 function showTg(t, extra = '') {
+  $('tg').hidden = !!t.off;
+  if (t.off) return;
   $('tg').innerHTML = `<h3>Alerts on Telegram</h3>${t.linked ? `<p class="meta">Connected. Alerts also arrive in Telegram, even when this site is closed.</p><div class="row"><button class="plain" data-tg="test">Send a test</button><button class="plain" data-tg="unlink">Disconnect</button></div>`
     : t.bot ? '<p class="meta">Get alerts on your phone, even when this site is closed.</p><div class="row"><button class="enter" data-tg="link">Connect Telegram</button></div>'
     : t.local ? `<p class="meta">Get alerts on your phone, even when this site is closed. It needs a free bot of your own:</p>
@@ -604,10 +606,10 @@ $('wish-list').addEventListener('change', (e) => {
   e.target.blur();
   api('/api/watch', { client, game: e.target.dataset.target, target: v ? Number(v) : null }).then(loadAlerts).catch(offline);
 });
-let lan = [];
+let lan = [], hosted = false;
 $('sync').addEventListener('toggle', () => {
   const url = `${lan[0] ?? `${location.origin}/`}#sync=${client}`;
-  $('sync-body').innerHTML = `<p class="meta">Open this link on the other device. Anyone who has it can see and change your wishlist, so don’t share it.${lan.length ? '' : ' It works in other browsers on this PC. For your phone, start the site with start-phone.bat first.'}</p><div class="row"><input id="sync-link" readonly aria-label="Wishlist link" value="${esc(url)}"><button class="plain" type="button">Copy link</button></div>`;
+  $('sync-body').innerHTML = `<p class="meta">Open this link on the other device. Anyone who has it can see and change your wishlist, so don’t share it.${lan.length || hosted ? '' : ' It works in other browsers on this PC. For your phone, start the site with start-phone.bat first.'}</p><div class="row"><input id="sync-link" readonly aria-label="Wishlist link" value="${esc(url)}"><button class="plain" type="button">Copy link</button></div>`;
 });
 $('sync-body').addEventListener('click', async (e) => {
   if (!e.target.closest('button')) return;
@@ -637,17 +639,18 @@ function toast(a) {
 }
 
 /* ---------- live updates ---------- */
-function offline() { $('status').textContent = 'The price server isn’t responding. Trying again…'; }
+function offline(err) { $('status').textContent = err?.status === 503 ? `${err.message}.` : 'The price server isn’t responding. Trying again…'; }
 function showStatus() {
   if (!status) return;
   const left = Math.max(0, status.nextCheck - Date.now()), mm = Math.floor(left / 60e3), ss = String(Math.floor(left / 1000) % 60).padStart(2, '0');
   $('status').textContent = status.checking ? 'Checking all stores now…' : status.building ? `Adding games… ${status.games.toLocaleString('en-IN')} so far` : `Checked ${clock(status.lastCheck)} · next check in ${mm}:${ss}`;
 }
-setInterval(() => { if (live.readyState === EventSource.OPEN) showStatus(); }, 1000);
+setInterval(() => { if (hosted || live?.readyState === EventSource.OPEN) showStatus(); }, 1000);
+const often = () => `every ${Math.round(status.interval / 60e3)} minutes`;
 function setStatus(s) {
   status = s;
   showStatus();
-  $('health-note').textContent = `The server follows ${s.games.toLocaleString('en-IN')} games. Popular and watched games are checked every 5 minutes, the others every 30.`;
+  $('health-note').textContent = `The server follows ${s.games.toLocaleString('en-IN')} games. ${hosted ? `They are checked ${often()} while someone is using the site.` : 'Popular and watched games are checked every 5 minutes, the others every 30.'}`;
   $('health-list').innerHTML = STORE_IDS.map((id) => {
     const x = s.stores[id];
     return `<li class="${x?.lastSuccess && !x.retryAt ? 'good' : 'bad'}"><b>${STORES[id].name}</b><span>${x?.lastSuccess ? clock(x.lastSuccess) : 'Not yet'}</span><small>${(x?.tracked ?? 0).toLocaleString('en-IN')} games${x?.retryAt ? `. ${esc(x.error)}, next try ${clock(x.retryAt)}` : x?.error ? `. ${esc(x.error)}` : ''}</small></li>`;
@@ -657,7 +660,12 @@ function setStatus(s) {
 async function loadHome() {
   const home = await api('/api/home');
   lan = home.lan;
+  hosted = !!home.hosted;
   setStatus(home.status);
+  if (hosted) {
+    for (const x of document.querySelectorAll('.often')) x.textContent = often();
+    $('rate').textContent = `The server checks all games ${often()} while someone is using the site, and at least once a day.`;
+  }
   fillGenres(home.genres);
   renderFeature(home.feature);
   renderFree(home.free);
@@ -673,17 +681,50 @@ function refreshSoon() {
   }, 1200);
 }
 // The server does the checking. This only listens for its results.
-const live = new EventSource(`/api/events?client=${client}`);
-live.addEventListener('status', (e) => setStatus(JSON.parse(e.data)));
-live.addEventListener('prices', refreshSoon);
-live.addEventListener('catalogue', refreshSoon);
-live.addEventListener('alert', (e) => { toast(JSON.parse(e.data)); loadAlerts().catch(offline); });
-live.addEventListener('telegram', () => loadTg().catch(offline));
-live.onerror = offline;
-let connected = false;
-live.onopen = () => { if (connected) refreshSoon(); connected = true; loadAlerts().catch(offline); };
+let live = null;
+function listen() {
+  live = new EventSource(`/api/events?client=${client}`);
+  live.addEventListener('status', (e) => setStatus(JSON.parse(e.data)));
+  live.addEventListener('prices', refreshSoon);
+  live.addEventListener('catalogue', refreshSoon);
+  live.addEventListener('alert', (e) => { toast(JSON.parse(e.data)); loadAlerts().catch(offline); });
+  live.addEventListener('telegram', () => loadTg().catch(offline));
+  live.onerror = offline;
+  let connected = false;
+  live.onopen = () => { if (connected) refreshSoon(); connected = true; loadAlerts().catch(offline); };
+}
+/** On Vercel no connection can stay open, so the page asks for news, and asks for a price check when one is due. */
+let asking = false, told = Date.now(), shown = '';
+const edition = () => `${status.lastCheck} ${status.games}`;
+async function poll() {
+  if (document.hidden) return;
+  setStatus(await api('/api/status'));
+  if (edition() !== shown) {
+    shown = edition();
+    refreshSoon();
+    await loadAlerts();
+    const news = alerts.filter((a) => !a.read && a.at > told);
+    if (news.length) { told = news[0].at; toast(news[0]); }
+  }
+  // The answer comes when the check is done, minutes later, so don't wait for it here.
+  if (!status.checking && !asking && status.nextCheck <= Date.now()) {
+    asking = true;
+    api('/api/refresh').then(poll).catch(() => {}).finally(() => { asking = false; });
+  }
+}
+function connect() {
+  if (!hosted) return listen();
+  shown = edition();
+  loadAlerts().catch(offline);
+  poll().catch(offline);
+  setInterval(() => poll().catch(offline), 20e3);
+  document.addEventListener('visibilitychange', () => poll().catch(offline));
+}
 
 readUrl();
-Promise.all([loadHome(), loadGames()]).catch(offline);
+(async function begin() {
+  try { await Promise.all([loadHome(), loadGames()]); } catch (err) { offline(err); return setTimeout(begin, 10e3); }
+  connect();
+})();
 navigator.serviceWorker?.register('sw.js').catch(() => {}); // lets the site be installed like an app
 if (location.hash) fromHash();

@@ -32,7 +32,25 @@ password: anyone who has it can see and change that wishlist.
 Open "Alerts" in the site and follow the three steps. The bot token is kept in `data/telegram.json`.
 Don't share that file. Delete it to disconnect the bot.
 
+## Put it on Vercel
+
+1. In Vercel, choose Add New > Project and import this repository. Leave the build settings as they are.
+2. Open the project's Storage tab, add **Upstash for Redis** (it has a free plan) and connect it to the project.
+   This sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
+3. Redeploy, then open the site. The first visit builds the catalogue, which takes a few minutes. Keep the page open.
+
+Vercel doesn't keep a program running, so some things differ from the PC version:
+
+- All games are checked every 30 minutes, but only while someone has the site open, and once a day besides.
+  To check all day, let a free service such as cron-job.org open `https://your-site/api/refresh` every 30 minutes.
+  `CHECK_MINUTES` (5 or more) changes the 30. Lower numbers use more of the free Vercel and Upstash allowances.
+- Wishlists and alerts are kept in Redis. Alerts show on the site; Telegram alerts only work on the PC version.
+- The hosted site starts its own price history. `data/` on the PC is never uploaded.
+
 ## The price checks
+
+This section describes the PC version.
+
 
 - The 1,000 most popular games and every watched game are checked every 5 minutes. The others take turns,
   so each is checked every 30 minutes. PlayStation prices come in pages of 100, so there the front pages
@@ -64,6 +82,10 @@ These settings (environment variables) control how many games are followed. Lowe
 
 | Path | What it does |
 | --- | --- |
+| `server.mjs` | The server on a PC: the page, live updates and backups |
+| `api/index.mjs`, `vercel.json` | The way in on Vercel |
+| `lib/site.mjs` | The API, used by both |
+| `lib/hosted.mjs`, `lib/redis.mjs` | Running on Vercel: storage, wishlists and price checks |
 | `lib/monitor.mjs` | The scheduler, price changes, alerts and the catalogue |
 | `lib/sources.mjs` | Lists games and checks prices in bulk, store by store |
 | `lib/extras.mjs` | Other editions, PS Plus and Game Pass |
