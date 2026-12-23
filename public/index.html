@@ -26,13 +26,13 @@
           <input id="q" type="search" autocomplete="off" aria-label="Search for a game" placeholder="Search for a game" maxlength="80" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggest">
           <ul id="suggest" role="listbox" aria-label="Matching games" hidden></ul>
         </div>
-        <button>Search all stores</button>
+        <button><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20 20"/></svg><span class="word">Search all stores</span></button>
       </div>
     </form>
     <div class="tools">
-      <a id="wish" class="tool" href="#/wishlist">Wishlist<span id="saved" class="num" hidden></span></a>
-      <button id="bell" type="button" popovertarget="inbox">Alerts<span id="unread" class="num" hidden></span></button>
-      <button id="effects" type="button" aria-pressed="true">3D motion: on</button>
+      <a id="wish" class="tool" href="#/wishlist"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3 4.6 13a4.9 4.9 0 0 1 7-7l.4.5.4-.5a4.9 4.9 0 0 1 7 7z"/></svg><span class="word">Wishlist</span><span id="saved" class="num" hidden></span></a>
+      <button id="bell" type="button" popovertarget="inbox"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4"/></svg><span class="word">Alerts</span><span id="unread" class="num" hidden></span></button>
+      <button id="effects" type="button" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span class="word">3D motion: on</span></button>
     </div>
   </div>
 </header>
@@ -64,6 +64,7 @@
     <div class="results-head">
       <h2>All games</h2>
       <p id="count"></p>
+      <button id="show-filters" class="plain" type="button" aria-expanded="false" aria-controls="filters">Filters</button>
     </div>
     <form id="filters" aria-label="Filters">
       <fieldset>

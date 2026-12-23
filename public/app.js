@@ -154,8 +154,13 @@ function render() {
   while (grid.children.length > games.length) grid.lastElementChild.remove();
   $('count').textContent = count === total ? `${total.toLocaleString('en-IN')} games` : `${count.toLocaleString('en-IN')} of ${total.toLocaleString('en-IN')}`;
   $('empty').hidden = count > 0 || !total;
+  const used = Object.entries(FIELDS).filter(([k, d]) => k !== 'q' && $(k).value.trim() !== d).length + $('sale').checked + (stores.length < STORE_IDS.length);
+  $('show-filters').textContent = used ? `Filters (${used})` : 'Filters';
   $('more').hidden = games.length >= count;
 }
+
+/* On phones the filters open with a button, so the games come first. */
+$('show-filters').addEventListener('click', () => $('show-filters').setAttribute('aria-expanded', $('filters').classList.toggle('shown')));
 
 let listNo = 0;
 async function loadGames() {
@@ -207,7 +212,7 @@ function offerRow(game, id, win) {
       <a class="go" href="${STORES[id].search}${encodeURIComponent(game.name)}" target="_blank" rel="noopener">Search store</a></div>`;
   }
   const state = !o.live ? `<span class="state old">Last known price</span>` : o.approx ? '<span class="state">Available in the UK store</span>' : '<span class="state">Available</span>';
-  const move = o.change ? `<span class="${o.change.down ? 'down' : 'up'}">${o.change.down ? '▼ Down' : '▲ Up'} ${amount(o, o.change.amount)}</span> since ${clock(o.change.at)}` : 'Unchanged since recording began';
+  const move = o.change ? `<span class="${o.change.down ? 'down' : 'up'}">${o.change.down ? '▼ Down' : '▲ Up'} ${amount(o, o.change.amount)}</span> since ${clock(o.change.at)}` : '<span class="same">Unchanged since recording began</span>';
   const notes = [`${o.live ? 'Checked' : 'Last confirmed'} ${clock(o.checked)}`, move, o.ends && new Date(o.ends) > Date.now() && `Offer ends ${day(o.ends)}`].filter(Boolean);
   return `<div class="offer${win ? ' win' : ''}">
     <div><b>${STORES[id].name}</b> ${win ? '<span class="best">Cheapest</span>' : ''}${isNew(o) ? '<span class="fresh">New discount</span>' : ''}${state}${notes.map((n) => `<small>${n}</small>`).join('')}</div>
@@ -529,7 +534,7 @@ document.addEventListener('pointermove', (e) => {
 }, { passive: true });
 
 function showEffects() {
-  $('effects').textContent = `3D motion: ${effectsOn() ? 'on' : 'off'}`;
+  $('effects').querySelector('.word').textContent = `3D motion: ${effectsOn() ? 'on' : 'off'}`;
   $('effects').setAttribute('aria-pressed', effectsOn());
 }
 $('effects').addEventListener('click', () => { setEffects(!effectsOn()); showEffects(); });
