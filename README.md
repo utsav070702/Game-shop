@@ -89,6 +89,10 @@ These settings (environment variables) control how many games are followed. Lowe
 | `XBOX_GAMES` | 800 | games from the top of the Xbox list |
 | `NINTENDO_GAMES` | 1200 | most popular games on Nintendo |
 | `PS5_PAGES`, `PS4_PAGES` | 10, 3 | pages of 100 products on PlayStation |
+| `STEAM_DEEP`, `XBOX_DEEP` | 14000, 2400 | how far down these lists to look for prices of games that are already listed |
+| `PS_DEEP_PAGES` | 150 | the same for PlayStation, in pages, for PS5 and for PS4 |
+
+Popular games that still have no PlayStation or Xbox price are looked up by name, a few hundred at a time, and again after a week.
 
 ## Where things are
 

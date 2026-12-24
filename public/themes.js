@@ -19,7 +19,7 @@ const THEMES = {
 const KINDS = {
   city: ['marvels-spider-man-2', 'sleeping-dogs', 'watch-dogs'],
   norse: ['assassins-creed-valhalla', 'horizon-forbidden-west-complete-edition', 'monster-hunter-wilds', 'celeste'],
-  fantasy: ['elden-ring', 'hogwarts-legacy', 'baldurs-gate-3', 'the-witcher-3-wild-hunt', 'black-myth-wukong', 'hades-ii', 'sekiro-shadows-die-twice',
+  fantasy: ['elden-ring', 'hollow-knight', 'hogwarts-legacy', 'baldurs-gate-3', 'the-witcher-3-wild-hunt', 'black-myth-wukong', 'hades-ii', 'sekiro-shadows-die-twice',
     'final-fantasy-vii-rebirth', 'clair-obscur-expedition-33', 'kingdom-come-deliverance-ii', 'ghost-of-tsushima-directors-cut', 'assassins-creed-shadows',
     'indiana-jones-and-the-great-circle', 'hollow-knight-silksong', 'red-dead-redemption-2'],
   horror: ['resident-evil-requiem', 'resident-evil-4', 'silent-hill-2', 'the-last-of-us-part-i', 'dying-light-the-beast'],
