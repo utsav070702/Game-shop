@@ -1,3 +1,4 @@
+import { startChat } from './chat.js';
 import { historyPanel } from './history.js';
 import { COLLECTIONS, STORES, STORE_IDS, best, discount, endsSoon, offersOf, rupees, timing } from './pricing.js';
 import { effectsOn, enterWorld, fullSize, paletteOf, readable, setEffects, showArt } from './stage.js';
@@ -71,6 +72,18 @@ function readUrl() {
   shownSearch = location.search;
 }
 addEventListener('popstate', () => { if (location.search !== shownSearch) { readUrl(); show = 48; loadGames().catch(offline); } });
+
+/** Puts the chatbot's filters in the form, as if they were chosen there. */
+function setFilters(f) {
+  for (const k of ['genre', 'collection', 'sort']) $(k).value = f[k];
+  for (const k of ['min', 'max']) $(k).value = f[k] ?? '';
+  $('q').value = '';
+  $('found').hidden = true;
+  $('sale').checked = f.sale;
+  for (const c of document.querySelectorAll('#stores input')) c.checked = f.stores.includes(c.value);
+  if (location.hash) location.hash = ''; // leaves the wishlist or the sign-in page
+  refilter(0);
+}
 
 function fillGenres(list) {
   const now = $('genre').value;
@@ -800,6 +813,14 @@ function connect() {
   document.addEventListener('visibilitychange', () => poll().catch(offline));
 }
 
+startChat({
+  ask: (text, context, range) => api('/api/chat', { text, context, range, client, mine: mine() }),
+  setFilters,
+  clearFilters: () => setFilters({ genre: '', collection: '', sort: 'popular', sale: false, stores: STORE_IDS }),
+  search: (text) => { if (location.hash) location.hash = ''; searchStores(text); $('found').scrollIntoView({ block: 'center' }); },
+  wishlistChanged: () => loadAlerts().catch(offline),
+  esc, img, money, names,
+});
 readUrl();
 (async function begin() {
   try { await Promise.all([loadHome(), loadGames()]); } catch (err) { offline(err); return setTimeout(begin, 10e3); }

@@ -32,6 +32,22 @@ password: anyone who has it can see and change that wishlist.
 Open "Alerts" in the site and follow the three steps. The bot token is kept in `data/telegram.json`.
 Don't share that file. Delete it to disconnect the bot.
 
+## The chatbot
+
+"Ask" in the corner opens a chat. It understands questions such as:
+
+- "I played GTA, suggest a game like it under 1000", then "more" or "only on PS5";
+- "horror games on sale under 500", which also sets the filters of the list, and "clear filters";
+- "where is Elden Ring cheapest", "should I buy it now", "compare GTA 5 and Red Dead";
+- "alert me when Hades is under 300", "show my wishlist";
+- how the site works.
+
+The price slider in the chat counts for every list and suggestion. A price in a message wins over the slider.
+
+It uses rules, not an AI service. It needs no key, costs nothing, sends nobody's questions to another company, and only
+gives prices the site has. The other side is that it doesn't understand every sentence, and only knows about games and this site.
+Which games play alike is listed in `STYLES` in `lib/styles.mjs`: add a title there to improve its suggestions.
+
 ## Signing in and emails
 
 People can sign in with their Gmail account. Their wishlist is then the same on every device, and they get an email when:
@@ -139,6 +155,8 @@ Popular games that still have no PlayStation or Xbox price are looked up by name
 | `lib/extras.mjs` | Other editions, PS Plus and Game Pass |
 | `lib/accounts.mjs` | Signing in with Google, and who is signed in |
 | `lib/mail.mjs` | Writes the emails and sends them through Brevo |
+| `lib/chat.mjs`, `public/chat.js` | The chatbot: its answers, and its window |
+| `lib/styles.mjs` | Which games play alike, and what people call them |
 | `lib/telegram.mjs` | Alerts on Telegram |
 | `lib/stores.mjs` | Looks up one game in each store |
 | `lib/db.mjs` | The database |
