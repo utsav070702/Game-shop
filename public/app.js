@@ -1,5 +1,7 @@
 import { startChat } from './chat.js';
 import { historyPanel } from './history.js';
+import { myPc, pcHtml, pcLabel, pcParam, pcWords, startPc } from './mypc.js';
+import { RUNS } from './pc.js';
 import { COLLECTIONS, STORES, STORE_IDS, best, discount, endsSoon, offersOf, rupees, timing } from './pricing.js';
 import { effectsOn, enterWorld, fullSize, paletteOf, readable, setEffects, showArt } from './stage.js';
 import { KIND_LABELS, themeFor } from './themes.js';
@@ -36,6 +38,7 @@ const cardColors = new Map(); // game id -> colour of its artwork, for the card'
 $('stores').innerHTML = STORE_IDS.map((id) => `<label><input type="checkbox" value="${id}" checked>${STORES[id].name}</label>`).join('');
 
 $('collection').insertAdjacentHTML('beforeend', Object.entries(COLLECTIONS).map(([id, c]) => `<option value="${id}">${c.name}</option>`).join(''));
+$('run').insertAdjacentHTML('beforeend', Object.entries(RUNS).map(([id, name]) => `<option value="${id}">${name}</option>`).join(''));
 const chosen = () => [...document.querySelectorAll('#stores :checked')].map((c) => c.value);
 
 /* "I play on" puts one platform's price first everywhere. It is remembered in this browser. */
@@ -46,7 +49,7 @@ const mine = () => MINE[$('mine').value]?.[1] ?? [];
 const mineFirst = (ids) => [...ids].sort((a, b) => mine().includes(b) - mine().includes(a));
 
 /* The filters live in the address, so Back, refresh and shared links keep them. */
-const FIELDS = { q: '', genre: '', collection: '', min: '', max: '', sort: 'popular' };
+const FIELDS = { q: '', genre: '', collection: '', run: '', min: '', max: '', sort: 'popular' };
 let shownSearch = location.search;
 function writeUrl(push) {
   const p = new URLSearchParams();
@@ -77,6 +80,7 @@ addEventListener('popstate', () => { if (location.search !== shownSearch) { read
 /** Puts the chatbot's filters in the form, as if they were chosen there. */
 function setFilters(f) {
   for (const k of ['genre', 'collection', 'sort']) $(k).value = f[k];
+  $('run').value = f.run ?? '';
   for (const k of ['min', 'max']) $(k).value = f[k] ?? '';
   $('q').value = '';
   $('found').hidden = true;
@@ -180,6 +184,7 @@ let listNo = 0;
 async function loadGames() {
   const no = ++listNo;
   const p = new URLSearchParams({ q: $('q').value.trim(), stores: chosen().join(), genre: $('genre').value, collection: $('collection').value, min: $('min').value, max: $('max').value, sale: $('sale').checked ? 1 : 0, sort: $('collection').value === 'ending' && $('sort').value === 'popular' ? 'ending' : $('sort').value, show });
+  if ($('run').value) { p.set('run', $('run').value); p.set('pc', pcParam()); }
   const data = await api(`/api/games?${p}`);
   if (no !== listNo) return;
   ({ games, count, total } = data);
@@ -331,6 +336,7 @@ function openDetail(id) {
       </div>
       <div>
         <div class="offers glass panel" id="offers" style="--i:2">${pricesHtml(g)}</div>
+        <div class="about glass panel" id="runs" style="--i:3">${pcHtml(open.specs, esc, open.onSteam)}</div>
         <div class="about glass panel" id="subs" style="--i:3"${g.pass?.length ? '' : ' hidden'}>${passHtml(g)}</div>
         <div class="about glass panel" id="alert-box" style="--i:3">${watchHtml(open.watch)}</div>
         <div class="about glass panel" style="--i:4">
@@ -465,7 +471,15 @@ $('search').addEventListener('submit', (e) => {
   if (q.length >= 2) searchStores(q);
 });
 $('q').addEventListener('input', () => { searchNo++; $('found').hidden = true; refilter(350, false); });
+/* My PC: its specs, for the filter, the pages of the games and the chatbot. */
+const drawPc = () => { $('my-pc').textContent = pcLabel() ? `My PC: ${pcLabel()}` : 'Set up my PC'; };
+const drawRuns = () => { $('runs').innerHTML = pcHtml(open.specs, esc, open.onSteam); };
+const pcBox = startPc({ esc, changed() { drawPc(); if ($('run').value) refilter(0, false); if ($('detail').open) drawRuns(); } });
+/** A choice that needs the specs opens their window first. Without specs it is taken back. */
+const needPc = () => { if ($('run').value && !myPc()) pcBox.open(() => { if (!myPc()) { $('run').value = ''; refilter(0, false); } }); };
+$('my-pc').addEventListener('click', () => pcBox.open());
 $('filters').addEventListener('input', (e) => {
+  if (e.target.id === 'run') needPc();
   if (e.target.id !== 'mine') return refilter();
   localStorage.setItem('mine', $('mine').value);
   render();
@@ -498,6 +512,7 @@ const fromHash = () => {
 addEventListener('hashchange', fromHash);
 $('game').addEventListener('click', (e) => {
   const go = e.target.closest('[data-go]'), shot = e.target.closest('[data-shot]');
+  if (e.target.closest('[data-pc]')) return pcBox.open();
   if (e.target.closest('.close')) $('detail').close();
   else if (go) location.hash = go.dataset.go;
   else if (shot) showArt(fullSize(shot.dataset.shot), shot.dataset.shot);
@@ -826,7 +841,8 @@ function connect() {
 }
 
 const chat = startChat({
-  ask: (text, context, range) => api('/api/chat', { text, context, range, client, mine: mine() }),
+  ask: (text, context, range) => api('/api/chat', { text, context, range, client, mine: mine(), pc: myPc() && { ...myPc(), names: pcWords() } }),
+  openPc: () => pcBox.open(),
   setFilters,
   clearFilters: () => setFilters({ genre: '', collection: '', sort: 'popular', sale: false, stores: STORE_IDS }),
   search: (text) => { if (location.hash) location.hash = ''; searchStores(text); $('found').scrollIntoView({ block: 'center' }); },
@@ -834,6 +850,8 @@ const chat = startChat({
   esc, img, money, names,
 });
 readUrl();
+drawPc();
+needPc();
 (async function begin() {
   try { await Promise.all([loadHome(), loadGames()]); } catch (err) { offline(err); return setTimeout(begin, 10e3); }
   connect();

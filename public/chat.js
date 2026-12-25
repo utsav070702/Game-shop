@@ -2,10 +2,10 @@
 import { best, discount, rupees } from './pricing.js';
 
 const $ = (id) => document.getElementById(id);
-const HELLO = 'Hi! Tell me what you like to play and drag the slider to your budget. I can also find the lowest price, set the filters, or watch a price for you.';
-const START = ['Games like GTA under 1000', 'Horror games on sale', 'What is free right now?', 'Where is Elden Ring cheapest?'];
+const HELLO = 'Hi! Tell me what you like to play and drag the slider to your budget. I can also find the lowest price, set the filters, watch a price for you, or tell you what runs on your PC.';
+const START = ['Games like GTA under 1000', 'Games that run smoothly on my PC', 'What is free right now?', 'Where is Elden Ring cheapest?'];
 
-export function startChat({ ask, setFilters, clearFilters, search, wishlistChanged, esc, img, money, names }) {
+export function startChat({ ask, setFilters, clearFilters, search, wishlistChanged, openPc, esc, img, money, names }) {
   const box = $('chat'), log = $('chat-log'), input = $('chat-text'), small = matchMedia('(max-width: 860px)');
   let context = null, no = 0;
 
@@ -103,6 +103,7 @@ export function startChat({ ask, setFilters, clearFilters, search, wishlistChang
     if (todo.dataset.do !== 'close') {
       const a = JSON.parse(todo.dataset.do);
       if (a.offer) setFilters(a.offer);
+      if (a.pc) openPc();
       if (a.go) location.hash = a.go;
       if (a.search) search(a.search);
     }

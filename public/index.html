@@ -80,6 +80,7 @@
       <label>I play on <select id="mine"><option value="">Any platform</option></select></label>
       <label>Collection <select id="collection"><option value="">All games</option></select></label>
       <label>Genre <select id="genre"><option value="">All genres</option></select></label>
+      <label>Runs on my PC <select id="run"><option value="">Any game</option></select></label>
       <label>Min price ₹ <input id="min" type="number" min="0" step="100" inputmode="numeric" placeholder="0"></label>
       <label>Max price ₹ <input id="max" type="number" min="0" step="100" inputmode="numeric" placeholder="Any"></label>
       <label>Sort by
@@ -95,6 +96,7 @@
         </select>
       </label>
       <label class="check"><input id="sale" type="checkbox"> On sale only</label>
+      <button type="button" id="my-pc">Set up my PC</button>
       <button type="reset">Clear filters</button>
     </form>
     </div>
@@ -113,6 +115,18 @@
 </footer>
 
 <dialog id="detail" aria-labelledby="detail-title"><div id="game"></div></dialog>
+<dialog id="pc" aria-labelledby="pc-title">
+  <form id="pc-form">
+    <h2 id="pc-title">My PC</h2>
+    <p id="pc-from" class="meta" role="status"></p>
+    <label>Graphics card <input id="pc-gpu" list="pc-gpus" autocomplete="off" maxlength="80" aria-describedby="pc-gpu-note" required><small id="pc-gpu-note"></small></label>
+    <datalist id="pc-gpus"></datalist>
+    <label>Processor <input id="pc-cpu" autocomplete="off" maxlength="80" aria-describedby="pc-cpu-note"><small id="pc-cpu-note"></small></label>
+    <label>Memory (RAM) <select id="pc-ram"><option value="">I don’t know</option><option value="2">2 GB</option><option value="4">4 GB</option><option value="6">6 GB</option><option value="8">8 GB</option><option value="12">12 GB</option><option value="16">16 GB</option><option value="24">24 GB</option><option value="32">32 GB</option><option value="64">64 GB or more</option></select></label>
+    <p class="meta">On Windows, press Ctrl + Shift + Esc and open “Performance” to see all three. Your specs are saved in this browser only. The site uses them to work out an answer and doesn’t store them.</p>
+    <div class="actions"><button id="pc-save" class="enter">Save</button><button id="pc-again" class="plain" type="button">Detect again</button><button id="pc-close" class="plain" type="button">Cancel</button></div>
+  </form>
+</dialog>
 <div id="inbox" class="glass" popover aria-label="Price alerts"><div id="alerts-list"></div><div id="tg"></div></div>
 <div id="toast" popover="manual" role="status"></div>
 <button id="ask" class="enter" type="button" aria-expanded="false" aria-controls="chat"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4zM8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/></svg>Ask</button>

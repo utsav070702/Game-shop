@@ -40,6 +40,7 @@ Don't share that file. Delete it to disconnect the bot.
 - "horror games on sale under 500", which also sets the filters of the list, and "clear filters";
 - "where is Elden Ring cheapest", "should I buy it now", "compare GTA 5 and Red Dead";
 - "alert me when Hades is under 300", "show my wishlist";
+- "games that run smoothly on my PC", "can my PC run Elden Ring", "games for a GTX 1650 with 8 GB RAM";
 - how the site works.
 
 The price slider in the chat counts for every list and suggestion. A price in a message wins over the slider.
@@ -47,6 +48,31 @@ The price slider in the chat counts for every list and suggestion. A price in a 
 It uses rules, not an AI service. It needs no key, costs nothing, sends nobody's questions to another company, and only
 gives prices the site has. The other side is that it doesn't understand every sentence, and only knows about games and this site.
 Which games play alike is listed in `STYLES` in `lib/styles.mjs`: add a title there to improve its suggestions.
+
+## Trailers
+
+A game's page plays the official trailer from Steam, Xbox, PlayStation or Nintendo. Small games often have none there. With a free key,
+the site then finds a trailer on YouTube and plays it on the page. Without a key, it links to a YouTube search.
+
+1. Open https://console.cloud.google.com/apis/library/youtube.googleapis.com and choose "Enable".
+2. Under "Credentials", choose "Create credentials", "API key". Limit the key to "YouTube Data API v3".
+3. Set it as `YOUTUBE_API_KEY` in `.env` on a PC, or in Vercel under Settings, Environment Variables, then redeploy.
+
+YouTube allows about 100 searches a day for free. Each answer is kept for a month, so only the first visitor of a game's page uses one.
+
+## Will it run on my PC?
+
+The page reads the graphics card and the amount of memory from the browser. "My PC" in the filters shows them, and lets visitors
+correct them. Browsers don't tell which processor there is, so it is guessed until someone fills it in. The specs stay in the browser:
+only scores go along with a request, and the server doesn't keep them.
+
+- The filter "Runs on my PC" keeps the games that run smoothly, or also the ones that need low settings.
+- A game's page compares the PC with the minimum and recommended specs.
+- "Smoothly" means that the PC meets the recommended specs. It is an estimate: the scores in `public/pc.js` are rough, and publishers
+  don't all mean the same by "recommended". Add new graphics cards and processors to the lists there.
+
+The requirements come from Steam, one game at a time. `lib/requirements.json` holds those of the games known in December 2026, and
+newer games are looked up as they appear. Games that Steam doesn't sell have none, so the filter leaves them out.
 
 ## Signing in and emails
 
@@ -154,6 +180,9 @@ Popular games that still have no PlayStation or Xbox price are looked up by name
 | `lib/sources.mjs` | Lists games and checks prices in bulk, store by store |
 | `lib/extras.mjs` | Other editions, PS Plus and Game Pass |
 | `lib/trailers.mjs`, `public/trailer.js` | The trailer on a game's page: finding the stores' own one, and playing it |
+| `lib/youtube.mjs` | Finds a trailer on YouTube when no store has one |
+| `lib/requirements.mjs`, `lib/requirements.json` | The PC requirements of the games |
+| `public/pc.js`, `public/mypc.js` | Scores PC parts and judges if a game runs, and the "My PC" window |
 | `lib/accounts.mjs` | Signing in with Google, and who is signed in |
 | `lib/mail.mjs` | Writes the emails and sends them through Brevo |
 | `lib/chat.mjs`, `public/chat.js` | The chatbot: its answers, and its window |

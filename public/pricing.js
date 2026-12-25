@@ -103,7 +103,7 @@ const SORTS = {
 };
 
 /** Apply the filters. The best deal is worked out among the selected stores only. */
-export function select(games, { query = '', stores = STORE_IDS, genre = '', collection = '', min = 0, max = Infinity, sale = false, sort = 'discount' } = {}) {
+export function select(games, { query = '', stores = STORE_IDS, genre = '', collection = '', min = 0, max = Infinity, sale = false, sort = 'discount', fits = null } = {}) {
   const group = COLLECTIONS[collection], now = Date.now();
   return games
     .map((game) => ({ game, best: best(game, stores) }))
@@ -112,6 +112,7 @@ export function select(games, { query = '', stores = STORE_IDS, genre = '', coll
       && (!group || group.test(game, now))
       && (!genre || game.genres.includes(genre))
       && b.price >= min && b.price <= max
-      && (!sale || b.discount > 0))
+      && (!sale || b.discount > 0)
+      && (!fits || fits(game)))
     .sort(SORTS[sort] ?? SORTS.discount);
 }

@@ -101,6 +101,7 @@ server.listen(PORT, HOST, () => {
   console.log(`Game price comparison running at http://localhost:${PORT}`);
   for (const u of lanUrls()) console.log(`On your phone (same Wi-Fi): ${u}`);
   console.log(`Emails: ${mail ? `on, linking to ${mail.url}` : 'off, set BREVO_API_KEY and MAIL_FROM'}.`);
+  console.log(`Trailers from YouTube: ${process.env.YOUTUBE_API_KEY?.trim() ? 'on' : 'off, set YOUTUBE_API_KEY'}.`);
   if (hosted) {
     console.log(`Prices are kept in Redis and checked every ${checkMinutes()} minutes.`);
     const tick = () => hosted.refresh().catch((err) => console.error('Price check failed:', err.message));
