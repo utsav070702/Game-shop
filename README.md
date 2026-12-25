@@ -40,7 +40,7 @@ People can sign in with their Gmail account. Their wishlist is then the same on 
 - a paid game becomes free, including Epic's weekly free games;
 - the lowest price of a game on their own wishlist goes up or down, with the old price, the new price and links.
 
-Each person can turn each of these off on the account page. Both parts stay off until you set them up:
+Each person can turn each of these off on the account page. Signing in uses the client ID in `lib/accounts.mjs`. Emails stay off until you set them up. To set up both yourself:
 
 1. **Google:** open https://console.cloud.google.com/auth/clients, create a project if asked, and create an OAuth client of type
    "Web application". Under "Authorised JavaScript origins" add every address the site is opened at: `http://localhost` and
@@ -53,7 +53,7 @@ Each person can turn each of these off on the account page. Both parts stay off 
 
 | Name | |
 | --- | --- |
-| `GOOGLE_CLIENT_ID` | the client ID from step 1 |
+| `GOOGLE_CLIENT_ID` | the client ID from step 1. Only needed to replace the one in `lib/accounts.mjs` |
 | `BREVO_API_KEY`, `MAIL_FROM` | the key and the verified sender from step 2 |
 | `SITE_URL` | the address people open, for the links in emails |
 

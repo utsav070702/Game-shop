@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import http from 'node:http';
 import { test } from 'node:test';
-import { createGoogle } from '../lib/accounts.mjs';
+import { createGoogle, googleFromEnv } from '../lib/accounts.mjs';
 import { openDb } from '../lib/db.mjs';
 import { createHosted } from '../lib/hosted.mjs';
 import { createBrevo, deliver, newGames, siteUrl } from '../lib/mail.mjs';
@@ -200,4 +200,11 @@ test('emails escape names from the stores and link to the public address', () =>
   assert.ok(!m.html.includes('<b>') && !m.html.includes('javascript:') && !/[\r\n]/.test(m.subject) && m.text.includes('£5.00 on Nintendo'));
   assert.equal(siteUrl({ SITE_URL: 'shop.vercel.app/' }), 'https://shop.vercel.app');
   assert.equal(siteUrl({}), 'http://localhost:3000');
+});
+
+test('a client secret set by mistake is never used, because visitors can see the client ID', () => {
+  const usual = googleFromEnv({}).clientId;
+  assert.match(usual, /\.apps\.googleusercontent\.com$/);
+  assert.equal(googleFromEnv({ GOOGLE_CLIENT_ID: 'GOCSPX-example' }).clientId, usual);
+  assert.equal(googleFromEnv({ GOOGLE_CLIENT_ID: ` ${ID} ` }).clientId, ID);
 });
