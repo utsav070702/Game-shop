@@ -32,6 +32,36 @@ password: anyone who has it can see and change that wishlist.
 Open "Alerts" in the site and follow the three steps. The bot token is kept in `data/telegram.json`.
 Don't share that file. Delete it to disconnect the bot.
 
+## Signing in and emails
+
+People can sign in with their Gmail account. Their wishlist is then the same on every device, and they get an email when:
+
+- new games are added to the site (collected into at most one email an hour);
+- a paid game becomes free, including Epic's weekly free games;
+- the lowest price of a game on their own wishlist goes up or down, with the old price, the new price and links.
+
+Each person can turn each of these off on the account page. Both parts stay off until you set them up:
+
+1. **Google:** open https://console.cloud.google.com/auth/clients, create a project if asked, and create an OAuth client of type
+   "Web application". Under "Authorised JavaScript origins" add every address the site is opened at: `http://localhost` and
+   `http://localhost:3000` for a PC, and `https://your-site.vercel.app` or similar online. Copy the client ID (no secret is needed).
+   Under "Audience", publish the app, or only the test users you list can sign in.
+2. **Brevo:** create a free account at https://www.brevo.com, verify a sender address, and create an API key.
+   If emails stop with "unrecognised IP address", authorise the server's address under Security > Authorised IPs.
+3. Fill in the settings. On a PC, copy `.env.example` to `.env`. Online, set them as environment variables where the backend
+   runs: on Render if you use `BACKEND_URL`, otherwise on Vercel. Then restart or redeploy.
+
+| Name | |
+| --- | --- |
+| `GOOGLE_CLIENT_ID` | the client ID from step 1 |
+| `BREVO_API_KEY`, `MAIL_FROM` | the key and the verified sender from step 2 |
+| `SITE_URL` | the address people open, for the links in emails |
+
+- Emails are sent after a price check, so online they are only as frequent as the checks. Emails that can't be sent are tried again for a day.
+- Free email plans have a daily limit. Every new-game and free-game email goes to every account, so check it as the site grows.
+- Google doesn't allow signing in at a home network address such as `http://192.168.1.5:3000`.
+- Accounts are kept in `data/prices.db` on a PC and in Redis online. On Render without Redis they are lost at every restart.
+
 ## Put it on Vercel
 
 1. In Vercel, choose Add New > Project and import this repository. Leave the build settings as they are.
@@ -52,11 +82,11 @@ Vercel doesn't keep a program running, so some things differ from the PC version
 Instead of running everything on Vercel, Render can run the backend (`server.mjs`):
 
 1. Render: a Web Service from this repository. Root Directory empty, Build Command `npm install`, Start Command `npm start`.
-   No environment variables are needed.
+   No environment variables are needed, except for signing in and emails (see above).
 2. Vercel: set `BACKEND_URL` to the Render address, such as `https://your-service.onrender.com`, and redeploy.
 
 Render's free servers sleep after 15 minutes without visitors, and their disk is emptied each time. The catalogue is then
-built again, and wishlists, alerts and price history are lost. To keep them, connect an Upstash Redis database by setting
+built again, and accounts, wishlists, alerts and price history are lost. To keep them, connect an Upstash Redis database by setting
 `KV_REST_API_URL` and `KV_REST_API_TOKEN` on Render. Prices are then checked every 30 minutes (`CHECK_MINUTES`).
 
 ## The price checks
@@ -78,7 +108,7 @@ This section describes the PC version.
   because stores don't publish older prices. Deleting that file deletes the history and alerts.
 - The database is copied to `data/backups` once a day, and the last 7 copies are kept. To go back to one,
   stop the server, delete `prices.db-wal` and `prices.db-shm`, and copy it over `data/prices.db`.
-- Alerts belong to one browser. They are collected while the page is closed and shown in "Alerts".
+- Alerts belong to one browser, or to an account after signing in. They are collected while the page is closed and shown in "Alerts".
 
 These settings (environment variables) control how many games are followed. Lower numbers use less data:
 
@@ -106,6 +136,8 @@ Popular games that still have no PlayStation or Xbox price are looked up by name
 | `lib/monitor.mjs` | The scheduler, price changes, alerts and the catalogue |
 | `lib/sources.mjs` | Lists games and checks prices in bulk, store by store |
 | `lib/extras.mjs` | Other editions, PS Plus and Game Pass |
+| `lib/accounts.mjs` | Signing in with Google, and who is signed in |
+| `lib/mail.mjs` | Writes the emails and sends them through Brevo |
 | `lib/telegram.mjs` | Alerts on Telegram |
 | `lib/stores.mjs` | Looks up one game in each store |
 | `lib/db.mjs` | The database |
@@ -135,4 +167,4 @@ off, for slower PCs.
   `lib/sources.mjs` is updated.
 - Before putting this site on the internet, check each store's terms or switch to a licensed
   price feed. The server only accepts connections from this PC by default. `HOST`, `PORT` and `SITE_HOST`
-  (the site's domain name) are the settings a host needs. There are no password accounts.
+  (the site's domain name) are the settings a host needs. People sign in with Google, so there are no passwords.

@@ -282,8 +282,14 @@ dialog::backdrop { background: none; }
 .similar .pic { display: block; border-radius: 9px; }
 .similar b { display: block; margin: 10px 4px 0; font-family: var(--display); font-size: 15px; line-height: 1.3; } .similar small { display: block; margin: 3px 4px 0; font-size: 13px; color: var(--soft); }
 
+/* ---------- signing in ---------- */
+#login { max-width: 560px; margin-inline: auto; padding: 22px 24px 28px; } #login .results-head { justify-content: space-between; margin-bottom: 4px; } #login .results-head a { font-size: 15px; color: var(--soft); }
+#google { min-height: 44px; margin-top: 20px; color-scheme: light; } #login ul { margin: 14px 0 0; padding-left: 20px; } #login h3 { margin-top: 22px; }
+#login .check { display: flex; align-items: center; gap: 10px; min-height: 44px; } #login .plain { margin-top: 18px; }
+#account .word { max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+
 /* ---------- wishlist ---------- */
-.wish #feature, .wish #free, .wish #found, .wish #health, .wish #results { display: none; }
+:is(.wish, .login) :is(#feature, #free, #found, #health, #results) { display: none; }
 #wishlist { padding: 22px 24px; } #wishlist .results-head { justify-content: space-between; margin-bottom: 4px; } #wishlist .results-head a { font-size: 15px; color: var(--soft); }
 #wish-list li { display: grid; grid-template-columns: 150px 1fr 150px 150px auto; gap: 8px 24px; align-items: center; padding: 18px 0; }
 #wish-list li.none { display: block; color: var(--soft); }

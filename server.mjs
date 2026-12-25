@@ -3,10 +3,12 @@ import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { googleFromEnv } from './lib/accounts.mjs';
 import { openDb } from './lib/db.mjs';
 import { createHosted } from './lib/hosted.mjs';
+import { mailFromEnv } from './lib/mail.mjs';
 import { checkMinutes, redisFromEnv } from './lib/redis.mjs';
-import { Bad, clientId, createSite, json } from './lib/site.mjs';
+import { Bad, createSite, json } from './lib/site.mjs';
 import { createTelegram } from './lib/telegram.mjs';
 import { rupees, STORES } from './public/pricing.js';
 
@@ -29,7 +31,8 @@ setInterval(() => { for (const l of listeners) l.res.write(': still here\n\n'); 
 
 // A free host's disk is emptied at every restart. With Redis connected, everything is kept there instead.
 const redis = redisFromEnv();
-const hosted = redis && createHosted({ redis, interval: checkMinutes() * 60e3 });
+const google = googleFromEnv(), mail = mailFromEnv();
+const hosted = redis && createHosted({ redis, google, mail, interval: checkMinutes() * 60e3 });
 
 const db = hosted ? null : openDb(process.env.DB_FILE || path.join(ROOT, 'data', 'prices.db'));
 // The bot's token may only be entered on the PC that runs the site, so online there is no Telegram.
@@ -37,7 +40,7 @@ const telegram = hosted || ONLINE ? null : createTelegram({ db, file: path.join(
 const onAlert = (client, a) => telegram?.send(client, `${a.name}\n${a.kind === 'target' ? 'Reached your target price' : 'Now cheaper'}: ${rupees(a.price)} on ${STORES[a.store].name}, was ${rupees(a.before)}\n${monitor.games.get(a.game)?.offers[a.store]?.url ?? ''}`)
   .catch((err) => console.warn('[telegram]', err.message));
 const isLocal = (req) => /^(::1|127\.|::ffff:127\.)/.test(req.socket.remoteAddress ?? '');
-const site = hosted ? null : createSite({ db, telegram, emit, onAlert, isLocal, lanUrls, polling: ONLINE });
+const site = hosted ? null : createSite({ db, google, mail, telegram, emit, onAlert, isLocal, lanUrls, polling: ONLINE });
 const monitor = site?.monitor;
 
 /* ---------- daily backup ---------- */
@@ -64,7 +67,7 @@ async function handle(req, res) {
 
   if (hosted && url.pathname.startsWith('/api/')) return hosted.handle(req, res);
   if (route === 'GET /api/events') {
-    const l = { res, client: clientId(q.get('client')) };
+    const l = { res, client: await site.clientOf(req, q.get('client')) };
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
     res.write(`event: status\ndata: ${JSON.stringify(monitor.status())}\n\n`);
     listeners.add(l);
@@ -97,6 +100,7 @@ server.on('error', (err) => {
 server.listen(PORT, HOST, () => {
   console.log(`Game price comparison running at http://localhost:${PORT}`);
   for (const u of lanUrls()) console.log(`On your phone (same Wi-Fi): ${u}`);
+  console.log(`Sign in with Google: ${google ? 'on' : 'off, set GOOGLE_CLIENT_ID'}. Emails: ${mail ? `on, linking to ${mail.url}` : 'off, set BREVO_API_KEY and MAIL_FROM'}.`);
   if (hosted) {
     console.log(`Prices are kept in Redis and checked every ${checkMinutes()} minutes.`);
     const tick = () => hosted.refresh().catch((err) => console.error('Price check failed:', err.message));

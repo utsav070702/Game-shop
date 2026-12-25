@@ -1,12 +1,14 @@
 // Vercel's entry point: vercel.json sends every /api/ address here. On a PC, server.mjs is used instead.
+import { googleFromEnv } from '../lib/accounts.mjs';
 import { createHosted } from '../lib/hosted.mjs';
+import { mailFromEnv } from '../lib/mail.mjs';
 import { backendUrl, passOn } from '../lib/proxy.mjs';
 import { checkMinutes, redisFromEnv } from '../lib/redis.mjs';
 import { Bad, json } from '../lib/site.mjs';
 
 // With BACKEND_URL, another server (server.mjs on Render) does the work. Without it, this function does.
 const redis = redisFromEnv();
-const hosted = !process.env.BACKEND_URL && redis && createHosted({ redis, interval: checkMinutes() * 60e3 });
+const hosted = !process.env.BACKEND_URL && redis && createHosted({ redis, google: googleFromEnv(), mail: mailFromEnv(), interval: checkMinutes() * 60e3 });
 
 export default async function handler(req, res) {
   try {

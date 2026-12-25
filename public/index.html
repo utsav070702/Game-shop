@@ -32,6 +32,7 @@
     <div class="tools">
       <a id="wish" class="tool" href="#/wishlist"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3 4.6 13a4.9 4.9 0 0 1 7-7l.4.5.4-.5a4.9 4.9 0 0 1 7 7z"/></svg><span class="word">Wishlist</span><span id="saved" class="num" hidden></span></a>
       <button id="bell" type="button" popovertarget="inbox"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4"/></svg><span class="word">Alerts</span><span id="unread" class="num" hidden></span></button>
+      <a id="account" class="tool" href="#/login"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20.5a8 8 0 0 1 16 0"/></svg><span class="word">Sign in</span></a>
       <button id="effects" type="button" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span class="word">3D motion: on</span></button>
     </div>
   </div>
@@ -41,9 +42,14 @@
   <p id="status" role="status">Loading prices…</p>
   <section id="wishlist" class="glass" aria-label="Wishlist" hidden>
     <div class="results-head"><h2>Wishlist</h2><a href="#">Back to all games</a></div>
-    <p class="meta">These games are checked <span class="often">every 5 minutes</span>. You’ll get an alert when one gets cheaper or reaches your target.</p>
+    <p class="meta">These games are checked <span class="often">every 5 minutes</span>. You’ll get an alert when one gets cheaper or reaches your target. <span id="wish-mail"></span></p>
     <ul id="wish-list"></ul>
     <details id="sync"><summary>Use this wishlist on another device</summary><div id="sync-body"></div></details>
+  </section>
+  <section id="login" class="glass" aria-labelledby="login-title" hidden>
+    <div class="results-head"><h2 id="login-title">Sign in</h2><a href="#">Back to all games</a></div>
+    <div id="login-body"></div>
+    <p class="error" role="alert"></p>
   </section>
   <section id="feature" aria-label="Biggest price gap" hidden></section>
   <section id="found" class="glass" aria-live="polite" hidden></section>

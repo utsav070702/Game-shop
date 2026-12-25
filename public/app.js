@@ -16,7 +16,7 @@ const clock = (t) => (t ? new Date(t).toLocaleString('en-IN', { ...(Date.now() -
 const amount = (o, n) => (o.approx ? `£${n.toFixed(2)}` : rupees(n));
 const isNew = (o) => o.saleSince > Date.now() - 864e5;
 
-// Alerts belong to this browser: there are no accounts.
+// Without signing in, the wishlist and alerts belong to this browser. After signing in, the server uses the account's instead.
 let client = localStorage.getItem('client');
 if (!client) localStorage.setItem('client', client = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join(''));
 async function api(url, data) {
@@ -467,8 +467,8 @@ const page = () => location.pathname + location.search;
 const fromHash = () => {
   const id = decodeURIComponent(location.hash.slice(1));
   if (id.startsWith('sync=')) return takeOver(id.slice(5));
-  if (id === '/wishlist' || !id) {
-    showWish(!!id);
+  if (PAGES[id] || !id) {
+    showPage(id);
     if ($('detail').open) $('detail').close();
   } else loadDetail(id).catch(() => { history.replaceState(null, '', page()); if ($('detail').open) $('detail').close(); });
 };
@@ -494,7 +494,7 @@ $('detail').addEventListener('submit', async (e) => {
 $('detail').addEventListener('close', () => {
   detailNo++;
   document.body.classList.remove('inside');
-  history.replaceState(null, '', page() + (document.body.classList.contains('wish') ? '#/wishlist' : ''));
+  history.replaceState(null, '', page() + (Object.keys(PAGES).filter((h) => document.body.classList.contains(PAGES[h])).map((h) => `#${h}`)[0] ?? ''));
 });
 // Some stores don't allow reading their pictures' colours: load those the plain way.
 // A picture that still fails is removed rather than shown broken.
@@ -585,10 +585,71 @@ async function tgAction(action, more) {
 $('tg').addEventListener('click', (e) => { const b = e.target.closest('[data-tg]'); if (b) tgAction(b.dataset.tg); });
 $('tg').addEventListener('submit', (e) => { e.preventDefault(); tgAction('token', { token: $('token').value }); });
 
+/* ---------- signing in ---------- */
+let me = { google: null, emails: false, user: null };
+const MAILS = { new: 'New games on the site', free: 'Paid games that become free', price: 'Price changes on my wishlist' };
+let googleScript;
+/** Google's button is only loaded when someone opens this page. */
+const loadGoogle = () => googleScript ??= new Promise((done, fail) => {
+  const s = Object.assign(document.createElement('script'), { src: 'https://accounts.google.com/gsi/client', onload: done, onerror: () => { googleScript = null; s.remove(); fail(new Error('Google couldn’t be reached')); } });
+  document.head.append(s);
+});
+const loginError = (err) => { $('login').querySelector('.error').textContent = err ? `${err instanceof TypeError ? 'The price server isn’t responding' : err.message}.` : ''; };
+
+async function loadMe() {
+  me = await api('/api/me');
+  const { user } = me;
+  $('account').querySelector('.word').textContent = user ? user.name.split(' ')[0] : 'Sign in';
+  $('account').title = user ? `Signed in as ${user.email}` : '';
+  $('sync').hidden = !!user;
+  $('wish-mail').innerHTML = !user ? (me.google ? `<a href="#/login">Sign in</a> to use this wishlist on all your devices${me.emails ? ' and get price changes by email' : ''}.` : '')
+    : me.emails && user.mail.price ? `Price changes are also emailed to ${esc(user.email)}.` : '';
+  if (document.body.classList.contains('login')) showLogin();
+}
+const meReady = loadMe().catch(() => {});
+
+function showLogin() {
+  const { user, google, emails } = me;
+  loginError();
+  $('login-title').textContent = user ? 'Your account' : 'Sign in';
+  if (user) {
+    $('login-body').innerHTML = `<p class="meta">Signed in as ${esc(user.name)} (${esc(user.email)}). Your wishlist is the same on every device where you sign in.</p>
+      <h3>Emails</h3>${emails ? '' : '<p class="meta">This site can’t send emails yet. Your choices are kept for when it can.</p>'}
+      ${Object.entries(MAILS).map(([k, text]) => `<label class="check"><input type="checkbox" data-mail="${k}"${user.mail[k] ? ' checked' : ''}>${text}</label>`).join('')}
+      <button id="sign-out" class="plain" type="button">Sign out</button>`;
+    return;
+  }
+  if (!google) { $('login-body').innerHTML = '<p class="meta">Signing in isn’t set up on this site yet.</p>'; return; }
+  $('login-body').innerHTML = `<p class="meta">Use your Gmail account. This site gets your name and email address, never your password.</p>
+    <ul><li>One wishlist on all your devices. Games you already saved here move to it.</li>${emails ? '<li>Emails about new games, games that become free, and price changes on your wishlist. You can turn each one off.</li>' : ''}</ul><div id="google"></div>`;
+  loadGoogle().then(() => {
+    if (!$('google')) return;
+    window.google.accounts.id.initialize({ client_id: google, callback: signIn });
+    window.google.accounts.id.renderButton($('google'), { theme: 'filled_black', size: 'large', shape: 'pill', text: 'signin_with' });
+  }).catch(loginError);
+}
+async function signIn({ credential }) {
+  try { await api('/api/login', { credential, client }); location.reload(); } catch (err) { loginError(err); }
+}
+$('login').addEventListener('click', (e) => { if (e.target.id === 'sign-out') api('/api/logout', {}).then(() => location.reload()).catch(loginError); });
+$('login').addEventListener('change', async (e) => {
+  const box = e.target, k = box.dataset.mail;
+  if (!k) return;
+  loginError();
+  try { me.user = (await api('/api/account', { mail: { [k]: box.checked } })).user; } catch (err) { box.checked = !box.checked; loginError(err); }
+});
+
 /* ---------- wishlist ---------- */
-function showWish(on) {
-  if (document.body.classList.toggle('wish', on)) { scrollTo(0, 0); loadWish().catch(offline); }
-  $('wishlist').hidden = !on;
+/** Shows the wishlist or the sign-in page instead of the games. */
+const PAGES = { '/wishlist': 'wish', '/login': 'login' };
+function showPage(hash) {
+  const was = document.body.className;
+  for (const c of Object.values(PAGES)) document.body.classList.toggle(c, PAGES[hash] === c);
+  $('wishlist').hidden = hash !== '/wishlist';
+  $('login').hidden = hash !== '/login';
+  if (PAGES[hash] && document.body.className !== was) scrollTo(0, 0);
+  if (hash === '/wishlist') loadWish().catch(offline);
+  if (hash === '/login') meReady.then(showLogin);
 }
 let wishNo = 0;
 async function loadWish() {
@@ -622,8 +683,10 @@ $('sync-body').addEventListener('click', async (e) => {
   try { await navigator.clipboard.writeText($('sync-link').value); } catch { document.execCommand('copy'); }
   e.target.textContent = 'Copied';
 });
-function takeOver(id) {
+async function takeOver(id) {
   history.replaceState(null, '', page());
+  await meReady;
+  if (me.user) return alert('You’re signed in, so this browser uses your account’s wishlist. Sign out first to use the one from this link.');
   if (!/^[\w-]{16,64}$/.test(id) || id === client) return;
   if (!confirm('Use the wishlist and alerts from your other device in this browser? They replace the ones here.')) return;
   localStorage.setItem('client', id);
