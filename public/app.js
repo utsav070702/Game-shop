@@ -588,7 +588,7 @@ $('tg').addEventListener('submit', (e) => { e.preventDefault(); tgAction('token'
 /* ---------- signing in ---------- */
 let me = { google: null, emails: false, user: null };
 const MAILS = { new: 'New games on the site', free: 'Paid games that become free', price: 'Price changes on my wishlist' };
-let googleScript;
+let googleScript, googleReady = false;
 /** Google's button is only loaded when someone opens this page. */
 const loadGoogle = () => googleScript ??= new Promise((done, fail) => {
   const s = Object.assign(document.createElement('script'), { src: 'https://accounts.google.com/gsi/client', onload: done, onerror: () => { googleScript = null; s.remove(); fail(new Error('Google couldn’t be reached')); } });
@@ -622,13 +622,17 @@ function showLogin() {
   if (!google) { $('login-body').innerHTML = '<p class="meta">Signing in isn’t set up on this site yet.</p>'; return; }
   $('login-body').innerHTML = `<p class="meta">Use your Gmail account. This site gets your name and email address, never your password.</p>
     <ul><li>One wishlist on all your devices. Games you already saved here move to it.</li>${emails ? '<li>Emails about new games, games that become free, and price changes on your wishlist. You can turn each one off.</li>' : ''}</ul><div id="google"></div>`;
+  const box = $('google');
   loadGoogle().then(() => {
-    if (!$('google')) return;
-    window.google.accounts.id.initialize({ client_id: google, callback: signIn });
-    window.google.accounts.id.renderButton($('google'), { theme: 'filled_black', size: 'large', shape: 'pill', text: 'signin_with' });
+    if (!box.isConnected) return; // the page was drawn again in the meantime
+    // Google allows this only once: a second time can lose the answer to a sign-in.
+    if (!googleReady) window.google.accounts.id.initialize({ client_id: google, callback: signIn });
+    googleReady = true;
+    window.google.accounts.id.renderButton(box, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'signin_with' });
   }).catch(loginError);
 }
 async function signIn({ credential }) {
+  $('login').querySelector('.error').textContent = 'Signing you in…';
   try { await api('/api/login', { credential, client }); location.reload(); } catch (err) { loginError(err); }
 }
 $('login').addEventListener('click', (e) => { if (e.target.id === 'sign-out') api('/api/logout', {}).then(() => location.reload()).catch(loginError); });
