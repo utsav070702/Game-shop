@@ -83,19 +83,21 @@ export function startChat({ ask, setFilters, clearFilters, search, wishlistChang
     }
   }
 
-  function toggle(on) {
+  function toggle(on, focus = true) {
     if (on === box.matches(':popover-open')) return;
-    if (on) { box.showPopover(); if (!log.childElementCount) begin(); input.focus(); } else { box.hidePopover(); $('ask').focus(); }
+    if (on) { box.showPopover(); if (!log.childElementCount) begin(); input.focus(); } else { box.hidePopover(); if (focus) $('ask').focus(); }
     $('ask').setAttribute('aria-expanded', on);
     document.body.classList.toggle('chatting', on);
   }
   $('ask').addEventListener('click', () => toggle(true));
   $('chat-close').addEventListener('click', () => toggle(false));
   $('chat-new').addEventListener('click', () => { resetRange(); begin(); input.focus(); });
-  box.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggle(false); });
+  // Escape closes the chat only, not also the page of the game behind it.
+  box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); toggle(false); } });
   $('chat-form').addEventListener('submit', (e) => { e.preventDefault(); const text = input.value; input.value = ''; send(text); });
   log.addEventListener('click', (e) => {
     const say = e.target.closest('[data-say]'), todo = e.target.closest('[data-do]');
+    if (e.target.closest('a')) toggle(false);
     if (say) { send(say.dataset.say); if (!small.matches) input.focus(); }
     if (!todo) return;
     if (todo.dataset.do !== 'close') {
@@ -106,4 +108,16 @@ export function startChat({ ask, setFilters, clearFilters, search, wishlistChang
     }
     if (small.matches) toggle(false);
   });
+  return {
+    /** Closes the chat, unless it is to stay open, and moves it with its button. Only what is inside the page of a game can be used while that is open. */
+    moveTo(place, keep = false) {
+      const on = keep && box.matches(':popover-open');
+      toggle(false, false);
+      if (box.parentElement === place) return;
+      const at = log.scrollTop;
+      place.append($('ask'), box);
+      if (on) toggle(true);
+      log.scrollTop = at;
+    },
+  };
 }

@@ -226,7 +226,7 @@ dialog::backdrop { background: none; }
 .nav { position: sticky; top: 0; z-index: 3; display: flex; gap: 8px; padding: 14px max(24px, calc((100% - 1264px) / 2)); }
 .nav button { background: rgb(24 27 39 / .94); box-shadow: 0 4px 14px rgb(3 4 9 / .3); }
 .nav .close { margin-right: auto; }
-.body { max-width: 1312px; margin: auto; padding: clamp(12px, 5vh, 52px) 24px 56px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px clamp(28px, 5vw, 72px); align-items: start; perspective: 1600px; }
+.body { max-width: 1312px; margin: auto; padding: clamp(12px, 5vh, 52px) 24px 96px; /* room for the Ask button */ display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px clamp(28px, 5vw, 72px); align-items: start; perspective: 1600px; }
 .place { display: block; margin-bottom: 12px; font-size: 15px; font-weight: 500; color: var(--accent); }
 .lead h2 { font-size: clamp(38px, 5vw, 68px); line-height: 1.02; letter-spacing: -.04em; font-weight: 700; overflow-wrap: break-word; text-wrap: balance; }
 .verdict { margin-top: 26px; }
@@ -474,7 +474,7 @@ footer p + p { margin-top: 8px; }
 /* ---------- chat ---------- */
 #ask { position: fixed; right: 20px; bottom: 20px; z-index: 4; display: flex; align-items: center; gap: 8px; margin: 0; box-shadow: var(--shadow-high); }
 #ask .icon { display: block; width: 20px; height: 20px; }
-.chatting #ask, .inside #ask { visibility: hidden; }
+.chatting #ask { visibility: hidden; }
 #chat { position: fixed; inset: auto 20px 20px auto; width: 400px; height: min(640px, calc(100dvh - 110px)); margin: 0; padding: 0; overflow: hidden; color: var(--ink); background: var(--raised); border: 1px solid var(--edge); border-radius: var(--round); box-shadow: var(--shadow-high); }
 #chat:popover-open { display: flex; flex-direction: column; }
 .chat-head { display: flex; align-items: center; gap: 8px; padding: 12px 12px 12px 18px; border-bottom: 1px solid var(--line); }

@@ -318,7 +318,7 @@ function openDetail(id) {
     ['Genre', g.genres.join(', ')], ['Developer', g.developer], ['Released', released], ['Platforms', STORE_IDS.filter((s) => g.offers[s]?.status === 'ok').map((s) => STORES[s].name).join(', ')],
   ].filter(([, v]) => v);
   const step = (n) => { const l = games.map((x) => x.id); const i = l.indexOf(id); return l[(i + n + l.length) % l.length] ?? id; };
-  $('detail').innerHTML = `<div class="nav"><button class="close" autofocus>All games</button>
+  $('game').innerHTML = `<div class="nav"><button class="close" autofocus>All games</button>
       <button data-go="${esc(step(-1))}">Previous</button><button data-go="${esc(step(1))}">Next</button></div>
     <div class="body">
       <div class="lead">
@@ -346,6 +346,7 @@ function openDetail(id) {
   drawHistory();
   loadExtras(id);
   loadTrailer(id);
+  chat.moveTo($('detail'));
   if (!$('detail').open) $('detail').showModal();
   $('detail').scrollTop = 0;
   document.body.classList.add('inside');
@@ -495,13 +496,13 @@ const fromHash = () => {
   } else loadDetail(id).catch(() => { history.replaceState(null, '', page()); if ($('detail').open) $('detail').close(); });
 };
 addEventListener('hashchange', fromHash);
-$('detail').addEventListener('click', (e) => {
+$('game').addEventListener('click', (e) => {
   const go = e.target.closest('[data-go]'), shot = e.target.closest('[data-shot]');
   if (e.target.closest('.close')) $('detail').close();
   else if (go) location.hash = go.dataset.go;
   else if (shot) showArt(fullSize(shot.dataset.shot), shot.dataset.shot);
 });
-$('detail').addEventListener('submit', async (e) => {
+$('game').addEventListener('submit', async (e) => {
   e.preventDefault();
   const stop = e.submitter?.value === 'off', target = $('target')?.value;
   try {
@@ -514,6 +515,7 @@ $('detail').addEventListener('submit', async (e) => {
   } catch (err) { $('alert-box').querySelector('.error').textContent = `${err.message}.`; }
 });
 $('detail').addEventListener('close', () => {
+  chat.moveTo(document.body, true); // an answer that led back to the list stays in view
   stopTrailer();
   detailNo++;
   document.body.classList.remove('inside');
@@ -823,7 +825,7 @@ function connect() {
   document.addEventListener('visibilitychange', () => poll().catch(offline));
 }
 
-startChat({
+const chat = startChat({
   ask: (text, context, range) => api('/api/chat', { text, context, range, client, mine: mine() }),
   setFilters,
   clearFilters: () => setFilters({ genre: '', collection: '', sort: 'popular', sale: false, stores: STORE_IDS }),
