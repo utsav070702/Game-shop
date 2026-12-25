@@ -3,6 +3,7 @@ import { historyPanel } from './history.js';
 import { COLLECTIONS, STORES, STORE_IDS, best, discount, endsSoon, offersOf, rupees, timing } from './pricing.js';
 import { effectsOn, enterWorld, fullSize, paletteOf, readable, setEffects, showArt } from './stage.js';
 import { KIND_LABELS, themeFor } from './themes.js';
+import { showTrailer, stopTrailer } from './trailer.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -279,6 +280,11 @@ async function loadExtras(id) {
   });
   $('editions').innerHTML = `<h3>Other editions</h3>${rows.length ? `<p class="meta">Checked ${clock(x.checked)}. What each edition contains is listed at the store.</p><ul>${rows.join('')}</ul>` : `<p class="meta">${failed.length ? 'Editions couldn’t be checked right now.' : 'No other editions found in the stores that sell this game.'}</p>`}${rows.length && failed.length ? `<p class="meta">Couldn’t check ${esc(new Intl.ListFormat('en').format(failed))}.</p>` : ''}`;
 }
+async function loadTrailer(id) {
+  const t = await api(`/api/trailer/${encodeURIComponent(id)}`).catch(() => null);
+  if (open?.game.id !== id || !$('detail').open) return;
+  showTrailer($('trailer'), t, { name: open.game.name, image: open.game.screenshots[0] ?? open.game.image, esc, link });
+}
 const similarHtml = (list) => (list?.length ? `<h3>Similar games</h3><ul>${list.map((s) => { const b = best(s); return `<li><a href="#${esc(s.id)}"><span class="pic">${img(s.image)}</span><b>${esc(s.name)}</b><small>${money(s.offers[b.winners[0]])} on ${esc(names(b.winners))}</small></a></li>`; }).join('')}</ul>` : '');
 
 let open = null; // { game, history, record, watch, similar } of the game page
@@ -302,6 +308,7 @@ function drawHistory() {
 }
 
 function openDetail(id) {
+  stopTrailer();
   const g = open.game;
   const released = g.released && !isNaN(new Date(g.released)) ? day(g.released) : g.released;
   const facts = [
@@ -320,6 +327,7 @@ function openDetail(id) {
         <p class="verdict" id="verdict" style="--i:2">${verdictHtml(g)}</p>
         <div id="timing" style="--i:2">${timingHtml(g, open.record)}</div>
         <div class="poster" style="--i:3">${img(g.image)}</div>
+        <div class="trailer" id="trailer" style="--i:4"><h3>Trailer</h3><div class="screen"><p class="meta">Looking for the trailer…</p></div></div>
       </div>
       <div>
         <div class="offers glass panel" id="offers" style="--i:2">${pricesHtml(g)}</div>
@@ -337,6 +345,7 @@ function openDetail(id) {
     </div>`;
   drawHistory();
   loadExtras(id);
+  loadTrailer(id);
   if (!$('detail').open) $('detail').showModal();
   $('detail').scrollTop = 0;
   document.body.classList.add('inside');
@@ -505,6 +514,7 @@ $('detail').addEventListener('submit', async (e) => {
   } catch (err) { $('alert-box').querySelector('.error').textContent = `${err.message}.`; }
 });
 $('detail').addEventListener('close', () => {
+  stopTrailer();
   detailNo++;
   document.body.classList.remove('inside');
   history.replaceState(null, '', page() + (Object.keys(PAGES).filter((h) => document.body.classList.contains(PAGES[h])).map((h) => `#${h}`)[0] ?? ''));

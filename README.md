@@ -153,6 +153,7 @@ Popular games that still have no PlayStation or Xbox price are looked up by name
 | `lib/monitor.mjs` | The scheduler, price changes, alerts and the catalogue |
 | `lib/sources.mjs` | Lists games and checks prices in bulk, store by store |
 | `lib/extras.mjs` | Other editions, PS Plus and Game Pass |
+| `lib/trailers.mjs`, `public/trailer.js` | The trailer on a game's page: finding the stores' own one, and playing it |
 | `lib/accounts.mjs` | Signing in with Google, and who is signed in |
 | `lib/mail.mjs` | Writes the emails and sends them through Brevo |
 | `lib/chat.mjs`, `public/chat.js` | The chatbot: its answers, and its window |
@@ -167,6 +168,7 @@ Popular games that still have no PlayStation or Xbox price are looked up by name
 | `public/themes.js` | Which 3D world and colours each game gets |
 | `public/world.js`, `public/stage.js` | The 3D worlds, and the change from one to the next |
 | `public/vendor/three/` | three.js 0.180.0 (MIT licence), stored here so nothing needs installing |
+| `public/vendor/hls/` | hls.js 1.7.5 (Apache 2.0 licence), plays Steam's and Xbox's trailers. Only fetched when one is played |
 
 ## Themes
 
