@@ -284,7 +284,7 @@ dialog::backdrop { background: none; }
 
 /* ---------- signing in ---------- */
 #login { max-width: 560px; margin-inline: auto; padding: 22px 24px 28px; } #login .results-head { justify-content: space-between; margin-bottom: 4px; } #login .results-head a { font-size: 15px; color: var(--soft); }
-#google { min-height: 44px; margin-top: 20px; color-scheme: light; } #login ul { margin: 14px 0 0; padding-left: 20px; } #login h3 { margin-top: 22px; }
+#google { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; margin-top: 20px; padding: 0 20px; border: 1px solid #8e918f; border-radius: 22px; background: #131314; color: #e3e3e3; font: 500 15px Roboto, Inter, sans-serif; cursor: pointer; } #google:hover { background: #262729; } #google:disabled { opacity: .5; cursor: default; } #login ul { margin: 14px 0 0; padding-left: 20px; } #login h3 { margin-top: 22px; }
 #login .check { display: flex; align-items: center; gap: 10px; min-height: 44px; } #login .plain { margin-top: 18px; }
 #account .word { max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
 

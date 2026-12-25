@@ -588,12 +588,7 @@ $('tg').addEventListener('submit', (e) => { e.preventDefault(); tgAction('token'
 /* ---------- signing in ---------- */
 let me = { google: null, emails: false, user: null };
 const MAILS = { new: 'New games on the site', free: 'Paid games that become free', price: 'Price changes on my wishlist' };
-let googleScript, googleReady = false;
-/** Google's button is only loaded when someone opens this page. */
-const loadGoogle = () => googleScript ??= new Promise((done, fail) => {
-  const s = Object.assign(document.createElement('script'), { src: 'https://accounts.google.com/gsi/client', onload: done, onerror: () => { googleScript = null; s.remove(); fail(new Error('Google couldn’t be reached')); } });
-  document.head.append(s);
-});
+const GOOGLE_LOGO = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 const loginError = (err) => { $('login').querySelector('.error').textContent = err ? `${err instanceof TypeError ? 'The price server isn’t responding' : err.message}.` : ''; };
 
 async function loadMe() {
@@ -621,20 +616,31 @@ function showLogin() {
   }
   if (!google) { $('login-body').innerHTML = '<p class="meta">Signing in isn’t set up on this site yet.</p>'; return; }
   $('login-body').innerHTML = `<p class="meta">Use your Gmail account. This site gets your name and email address, never your password.</p>
-    <ul><li>One wishlist on all your devices. Games you already saved here move to it.</li>${emails ? '<li>Emails about new games, games that become free, and price changes on your wishlist. You can turn each one off.</li>' : ''}</ul><div id="google"></div>`;
-  const box = $('google');
-  loadGoogle().then(() => {
-    if (!box.isConnected) return; // the page was drawn again in the meantime
-    // Google allows this only once: a second time can lose the answer to a sign-in.
-    if (!googleReady) window.google.accounts.id.initialize({ client_id: google, callback: signIn });
-    googleReady = true;
-    window.google.accounts.id.renderButton(box, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'signin_with' });
-  }).catch(loginError);
+    <ul><li>One wishlist on all your devices. Games you already saved here move to it.</li>${emails ? '<li>Emails about new games, games that become free, and price changes on your wishlist. You can turn each one off.</li>' : ''}</ul><button id="google" type="button">${GOOGLE_LOGO}Sign in with Google</button>`;
 }
-async function signIn({ credential }) {
+/** Goes to Google in this tab. Google comes back to /index.html, which must be registered there for every address of the site. */
+function goToGoogle() {
+  // Google sends this back. Without it, a link from someone else could sign you in to their account.
+  const state = crypto.getRandomValues(new Uint32Array(4)).join('-');
+  sessionStorage.setItem('google', state);
+  location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({ client_id: me.google, response_type: 'id_token', scope: 'openid email profile', redirect_uri: `${location.origin}/index.html`, state, nonce: state, prompt: 'select_account' })}`);
+}
+/** Finishes signing in when Google has just sent someone back. Its answer is in the address, so it is taken out of there at once. */
+async function backFromGoogle() {
+  const p = new URLSearchParams(location.hash.slice(1)), credential = p.get('id_token'), problem = p.get('error');
+  if (!credential && !problem) return;
+  history.replaceState(null, '', '/#/login');
+  const state = sessionStorage.getItem('google');
+  sessionStorage.removeItem('google');
+  await meReady;
+  await null; // the sign-in page is drawn first
+  if (!state || p.get('state') !== state) return loginError(new Error('This sign-in didn’t start here. Please try again'));
+  if (problem) return loginError(new Error(problem === 'access_denied' ? 'Signing in was cancelled' : 'Google couldn’t sign you in. Please try again'));
+  $('google')?.setAttribute('disabled', '');
   $('login').querySelector('.error').textContent = 'Signing you in…';
-  try { await api('/api/login', { credential, client }); location.reload(); } catch (err) { loginError(err); }
+  try { await api('/api/login', { credential, client }); location.reload(); } catch (err) { $('google')?.removeAttribute('disabled'); loginError(err); }
 }
+$('login').addEventListener('click', (e) => { if (e.target.closest('#google')) goToGoogle(); });
 $('login').addEventListener('click', (e) => { if (e.target.id === 'sign-out') api('/api/logout', {}).then(() => location.reload()).catch(loginError); });
 $('login').addEventListener('change', async (e) => {
   const box = e.target, k = box.dataset.mail;
@@ -800,4 +806,5 @@ readUrl();
   connect();
 })();
 navigator.serviceWorker?.register('sw.js').catch(() => {}); // lets the site be installed like an app
+backFromGoogle(); // before the address is read, because it changes it
 if (location.hash) fromHash();

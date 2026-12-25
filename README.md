@@ -43,8 +43,9 @@ People can sign in with their Gmail account. Their wishlist is then the same on 
 Each person can turn each of these off on the account page. Signing in uses the client ID in `lib/accounts.mjs`. Emails stay off until you set them up. To set up both yourself:
 
 1. **Google:** open https://console.cloud.google.com/auth/clients, create a project if asked, and create an OAuth client of type
-   "Web application". Under "Authorised JavaScript origins" add every address the site is opened at: `http://localhost` and
-   `http://localhost:3000` for a PC, and `https://your-site.vercel.app` or similar online. Copy the client ID (no secret is needed).
+   "Web application". Under "Authorised redirect URIs" add `/index.html` at every address the site is opened at:
+   `http://localhost:3000/index.html` for a PC, and `https://your-site.vercel.app/index.html` or similar online.
+   Copy the client ID (no secret is needed).
    Under "Audience", publish the app, or only the test users you list can sign in.
 2. **Brevo:** create a free account at https://www.brevo.com, verify a sender address, and create an API key.
    If emails stop with "unrecognised IP address", authorise the server's address under Security > Authorised IPs.
